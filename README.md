@@ -55,6 +55,19 @@ npm run view
 2. Run `npm start`. It writes the graph to `output/graph.json`.
 3. Run `npm run view` and open `http://127.0.0.1:4174`.
 
+### Run the viewer as a systemd user service
+
+Run `npm ci` and generate `output/graph.json` as above. The unit assumes a checkout at `~/Documents/chess-visualization` and Node.js 24.21.0 installed through fnm. Edit the Node.js path and graph source attribution to match your setup.
+
+```sh
+mkdir -p ~/.config/systemd/user
+install -m 644 chess-visualization.service ~/.config/systemd/user/chess-visualization.service
+systemctl --user daemon-reload
+systemctl --user enable --now chess-visualization.service
+```
+
+The service listens on `127.0.0.1:4174`.
+
 ### Getting games
 
 - **Master games**: any PGN database works. The [Lichess broadcast database](https://database.lichess.org/#broadcasts) has over a million games from official over-the-board tournaments under a license that allows you to publish what you make from it (CC BY-SA 4.0). Big databases load faster when the games are cut to their first moves.

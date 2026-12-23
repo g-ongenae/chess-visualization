@@ -1,0 +1,13 @@
+[Unit]
+Description=Chess Visualization viewer
+
+[Service]
+Type=exec
+WorkingDirectory=%h/Documents/chess-visualization
+ExecStart=%h/.local/share/fnm/node-versions/v24.21.0/installation/bin/node src/server.js --host 127.0.0.1 --port 4174 --source "Lichess broadcasts" --source-url "https://database.lichess.org/#broadcasts" --source-note "Over-the-board games from official Lichess broadcasts, 2020 to 2026, where both players are rated 2000 or higher. The games and graph data are licensed CC BY-SA 4.0."
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
