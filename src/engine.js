@@ -5,7 +5,8 @@ import { Chess } from 'chess.js'
 const mate = 100000
 const depthLimit = 20
 const searchTimeout = 30_000
-const fenFormat = /^[prnbqkPRNBQK1-8]+(?:\/[prnbqkPRNBQK1-8]+){7} [wb] (?:K?Q?k?q?|-) (?:[a-h][36]|-) \d{1,5} [1-9]\d{0,5}$/
+const fenFormat =
+  /^[prnbqkPRNBQK1-8]+(?:\/[prnbqkPRNBQK1-8]+){7} [wb] (?:K?Q?k?q?|-) (?:[a-h][36]|-) \d{1,5} [1-9]\d{0,5}$/
 
 export class AnalysisError extends Error {
   constructor(status, message) {
@@ -26,7 +27,13 @@ function position(fen, depth) {
     const otherKing = pieces.find(piece => piece.type === 'k' && piece.color !== turn)
     if (chess.isAttacked(otherKing.square, turn)) throw new Error()
     for (const color of ['w', 'b']) {
-      const { p = 0, n = 0, b = 0, r = 0, q = 0 } = pieces.reduce((counts, piece) => {
+      const {
+        p = 0,
+        n = 0,
+        b = 0,
+        r = 0,
+        q = 0
+      } = pieces.reduce((counts, piece) => {
         if (piece.color === color) counts[piece.type] = (counts[piece.type] ?? 0) + 1
         return counts
       }, {})
@@ -36,12 +43,19 @@ function position(fen, depth) {
     const [, , rights, , halfmoves, fullmoves] = fen.split(' ')
     if (Number(halfmoves) > 32767 || Number(fullmoves) > 50000 + Number(turn === 'w')) throw new Error()
     for (const [right, king, rook, color] of [
-      ['K', 'e1', 'h1', 'w'], ['Q', 'e1', 'a1', 'w'],
-      ['k', 'e8', 'h8', 'b'], ['q', 'e8', 'a8', 'b']
+      ['K', 'e1', 'h1', 'w'],
+      ['Q', 'e1', 'a1', 'w'],
+      ['k', 'e8', 'h8', 'b'],
+      ['q', 'e8', 'a8', 'b']
     ]) {
       if (!rights.includes(right)) continue
-      if (chess.get(king)?.type !== 'k' || chess.get(king).color !== color ||
-          chess.get(rook)?.type !== 'r' || chess.get(rook).color !== color) throw new Error()
+      if (
+        chess.get(king)?.type !== 'k' ||
+        chess.get(king).color !== color ||
+        chess.get(rook)?.type !== 'r' ||
+        chess.get(rook).color !== color
+      )
+        throw new Error()
     }
     return chess
   } catch {

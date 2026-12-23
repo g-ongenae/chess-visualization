@@ -26,7 +26,8 @@ export function createGraph(canvas, { nodes, edges }, options) {
   const groups = Object.keys(colors)
   const instant = still || reduced.matches
   const listen = new AbortController()
-  const on = (target, type, handler, settings = {}) => target.addEventListener(type, handler, { ...settings, signal: listen.signal })
+  const on = (target, type, handler, settings = {}) =>
+    target.addEventListener(type, handler, { ...settings, signal: listen.signal })
   let destroyed = false
   const context = canvas.getContext('2d')
   const view = { x: 0, y: 0, k: 1 }
@@ -57,9 +58,22 @@ export function createGraph(canvas, { nodes, edges }, options) {
     .alpha(1)
     .alphaDecay(0.02)
     .velocityDecay(0.4)
-    .force('link', forceLink(tree).distance(link => 6 + (link.source.r + link.target.r) * 0.8).strength(0.8))
-    .force('charge', forceManyBody().strength(node => -14 - node.r * 3).distanceMax(500))
-    .force('collide', forceCollide(node => node.r + 1.5))
+    .force(
+      'link',
+      forceLink(tree)
+        .distance(link => 6 + (link.source.r + link.target.r) * 0.8)
+        .strength(0.8)
+    )
+    .force(
+      'charge',
+      forceManyBody()
+        .strength(node => -14 - node.r * 3)
+        .distanceMax(500)
+    )
+    .force(
+      'collide',
+      forceCollide(node => node.r + 1.5)
+    )
     .force('radial', forceRadial(node => rings[node.depth] * 0.5).strength(0.02))
     .on('tick', () => {
       if (!touched && size.width) fit(false)
@@ -141,18 +155,23 @@ export function createGraph(canvas, { nodes, edges }, options) {
     if (!press) hover(null)
   })
 
-  on(canvas, 'wheel', event => {
-    event.preventDefault()
-    touched = true
-    const [x, y] = toWorld(event)
-    const k = Math.min(8, Math.max(0.02, view.k * Math.exp(-event.deltaY * 0.0015)))
-    const rect = canvas.getBoundingClientRect()
-    view.x = x - (event.clientX - rect.left - size.width / 2) / k
-    view.y = y - (event.clientY - rect.top - size.height / 2) / k
-    view.k = k
-    flight = null
-    invalidate()
-  }, { passive: false })
+  on(
+    canvas,
+    'wheel',
+    event => {
+      event.preventDefault()
+      touched = true
+      const [x, y] = toWorld(event)
+      const k = Math.min(8, Math.max(0.02, view.k * Math.exp(-event.deltaY * 0.0015)))
+      const rect = canvas.getBoundingClientRect()
+      view.x = x - (event.clientX - rect.left - size.width / 2) / k
+      view.y = y - (event.clientY - rect.top - size.height / 2) / k
+      view.k = k
+      flight = null
+      invalidate()
+    },
+    { passive: false }
+  )
 
   function readTheme() {
     const style = getComputedStyle(document.documentElement)
@@ -259,7 +278,11 @@ export function createGraph(canvas, { nodes, edges }, options) {
     if (!node || !size.width || (!touched && simulation.alpha() > simulation.alphaMin())) return
     const [x, y] = toScreen(node)
     const margin = 0.18
-    const inside = x > size.width * margin && x < size.width * (1 - margin) && y > size.height * margin && y < size.height * (1 - margin)
+    const inside =
+      x > size.width * margin &&
+      x < size.width * (1 - margin) &&
+      y > size.height * margin &&
+      y < size.height * (1 - margin)
     if (inside) return
     touched = true
     move({ x: node.x, y: node.y, k: view.k })
@@ -281,7 +304,9 @@ export function createGraph(canvas, { nodes, edges }, options) {
     const { width, height, ratio } = size
     const { k } = view
     // Hidden nodes that are drawn anyway: the selected one, the line to it and the highlighted one.
-    const extra = shown ? [...new Set([focus.node, hovered, ...focus.path])].filter(node => node && !shown.has(node)) : []
+    const extra = shown
+      ? [...new Set([focus.node, hovered, ...focus.path])].filter(node => node && !shown.has(node))
+      : []
     const isShown = node => !shown || shown.has(node) || extra.includes(node)
     const showsEdge = edge => isShown(edge.source) && isShown(edge.target)
     let drawnEdges = shownEdges
@@ -291,12 +316,23 @@ export function createGraph(canvas, { nodes, edges }, options) {
       const more = new Set(extra.flatMap(node => [...node.in, ...node.out]).filter(showsEdge))
       drawnEdges = [...shownEdges, ...more]
     }
-    const near = hovered ? new Set([hovered, ...hovered.out.map(edge => edge.target), ...hovered.in.map(edge => edge.source)].filter(isShown)) : null
+    const near = hovered
+      ? new Set(
+          [hovered, ...hovered.out.map(edge => edge.target), ...hovered.in.map(edge => edge.source)].filter(isShown)
+        )
+      : null
     const only = list => (shown ? [...list].filter(showsEdge) : list)
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
     context.fillStyle = theme.canvas
     context.fillRect(0, 0, width, height)
-    context.setTransform(ratio * k, 0, 0, ratio * k, ratio * (width / 2 - view.x * k), ratio * (height / 2 - view.y * k))
+    context.setTransform(
+      ratio * k,
+      0,
+      0,
+      ratio * k,
+      ratio * (width / 2 - view.x * k),
+      ratio * (height / 2 - view.y * k)
+    )
 
     drawEdges(near, drawnEdges)
 
@@ -315,9 +351,15 @@ export function createGraph(canvas, { nodes, edges }, options) {
       context.fillStyle = theme.colors[group]
       if (near) {
         context.globalAlpha = 0.32
-        circles(list.filter(node => !near.has(node)), min)
+        circles(
+          list.filter(node => !near.has(node)),
+          min
+        )
         context.globalAlpha = 1
-        circles(list.filter(node => near.has(node)), min)
+        circles(
+          list.filter(node => near.has(node)),
+          min
+        )
       } else {
         circles(list, min)
       }
@@ -347,7 +389,7 @@ export function createGraph(canvas, { nodes, edges }, options) {
     for (const edge of list) {
       const group = edgeGroup(edge)
       const width = edgeWidth(edge)
-      const alpha = group == null ? (edge.tree ? (near ? 0.3 : 1) : (near ? 0.1 : 0.35)) : near ? 0.3 : 0.9
+      const alpha = group == null ? (edge.tree ? (near ? 0.3 : 1) : near ? 0.1 : 0.35) : near ? 0.3 : 0.9
       const color = group == null ? theme.edge : theme.colors[group]
       const buckets = group == null ? plain : colored
       const key = `${color} ${alpha} ${width}`
@@ -414,7 +456,8 @@ export function createGraph(canvas, { nodes, edges }, options) {
       const text = node.label
       const w = context.measureText(text).width + 6
       const box = [x - w / 2, top, x + w / 2, top + 15]
-      if (taken.some(other => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) continue
+      if (taken.some(other => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1]))
+        continue
       taken.push(box)
       const strong = important.has(node)
       context.globalAlpha = near && !near.has(node) ? 0.3 : 1

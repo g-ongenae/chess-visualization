@@ -43,14 +43,14 @@ The sync writes Chess.com's complete monthly game records to `input/chesscom/gon
 
 ### Options in the address
 
-| Option | Description |
-| --- | --- |
-| `embed` | Show only the graph, without the header and the side panel. |
-| `legend=off` | Hide the color legend. |
-| `theme=light` or `theme=dark` | Use this theme instead of the system setting. |
-| `still` | Lay out the graph at once, without animation. |
-| `zoom=3` | Zoom in on the selected position. The number is relative to the whole graph. |
-| `#e4,c5,Nf3` | Select the position after these moves. |
+| Option                        | Description                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `embed`                       | Show only the graph, without the header and the side panel.                  |
+| `legend=off`                  | Hide the color legend.                                                       |
+| `theme=light` or `theme=dark` | Use this theme instead of the system setting.                                |
+| `still`                       | Lay out the graph at once, without animation.                                |
+| `zoom=3`                      | Zoom in on the selected position. The number is relative to the whole graph. |
+| `#e4,c5,Nf3`                  | Select the position after these moves.                                       |
 
 For example `https://chess-visualization.joshuadam.com/?embed&theme=dark#e4,c5`.
 
@@ -108,13 +108,13 @@ Variant games (Chess960, From Position and similar) are skipped.
 npm start -- --plies 20 --min-games 2 --max-positions 5000
 ```
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `--plies` | `20` | How deep to go, in half-moves. 20 plies = 10 moves. |
-| `--min-games` | `2` | Skip positions that occur in fewer games. |
-| `--max-positions` | `5000` | Keep only the most played positions. The website uses 5,000. |
-| `--input` | `input` | Folder with `.pgn` files. |
-| `--output` | `output` | Folder for `graph.json`. It is replaced on every run. |
+| Option            | Default  | Description                                                  |
+| ----------------- | -------- | ------------------------------------------------------------ |
+| `--plies`         | `20`     | How deep to go, in half-moves. 20 plies = 10 moves.          |
+| `--min-games`     | `2`      | Skip positions that occur in fewer games.                    |
+| `--max-positions` | `5000`   | Keep only the most played positions. The website uses 5,000. |
+| `--input`         | `input`  | Folder with `.pgn` files.                                    |
+| `--output`        | `output` | Folder for `graph.json`. It is replaced on every run.        |
 
 Big databases work too. 1.4 million games take about 30 seconds and 400 MB of memory.
 
@@ -122,15 +122,15 @@ Every game is followed for `--plies` half-moves. The game count of a position is
 
 `npm run view` takes these options:
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `--output` | `output` | Folder with `graph.json`. |
-| `--port` | `4174` | Port of the web server. |
-| `--engine` | `~/.local/opt/stockfish-rust/bin/stockfish` | Path or command name of the Stockfish UCI executable. |
+| Option             | Default                                         | Description                                                                    |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| `--output`         | `output`                                        | Folder with `graph.json`.                                                      |
+| `--port`           | `4174`                                          | Port of the web server.                                                        |
+| `--engine`         | `~/.local/opt/stockfish-rust/bin/stockfish`     | Path or command name of the Stockfish UCI executable.                          |
 | `--engine-workers` | Available CPU threads minus one, bounded to 1–4 | Maximum concurrent engine searches across all visitors. Supports 1–16 workers. |
-| `--source` | | Name of the source of the games, shown under About. |
-| `--source-url` | | Link for the source. |
-| `--source-note` | | One sentence about the games, shown under the source. |
+| `--source`         |                                                 | Name of the source of the games, shown under About.                            |
+| `--source-url`     |                                                 | Link for the source.                                                           |
+| `--source-note`    |                                                 | One sentence about the games, shown under the source.                          |
 
 ```
 npm run view -- --port 8080

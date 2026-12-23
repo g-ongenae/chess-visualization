@@ -1,287 +1,389 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Your games · Chess openings</title>
-<meta name="description" content="Turn your own Lichess or Chess.com games into a graph of your openings with server-side Stockfish analysis.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f2328'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff'/%3E%3Ccircle cx='3.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='8' cy='13' r='1.2' fill='%23fff'/%3E%3C/svg%3E">
-<script>
-  (() => {
-    const query = new URLSearchParams(location.search).get('theme')
-    let setting = query
-    if (setting !== 'light' && setting !== 'dark') {
-      try {
-        setting = localStorage.getItem('theme')
-      } catch {
-        setting = null
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Your games · Chess openings</title>
+    <meta
+      name="description"
+      content="Turn your own Lichess or Chess.com games into a graph of your openings with server-side Stockfish analysis."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f2328'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff'/%3E%3Ccircle cx='3.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='8' cy='13' r='1.2' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <script>
+      ;(() => {
+        const query = new URLSearchParams(location.search).get('theme')
+        let setting = query
+        if (setting !== 'light' && setting !== 'dark') {
+          try {
+            setting = localStorage.getItem('theme')
+          } catch {
+            setting = null
+          }
+        }
+        const dark = setting === 'dark' || (setting !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      })()
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "chess.js": "./vendor/chess.js",
+          "d3-force": "./vendor/d3-force.js",
+          "d3-dispatch": "./vendor/d3-dispatch.js",
+          "d3-quadtree": "./vendor/d3-quadtree.js",
+          "d3-timer": "./vendor/d3-timer.js"
+        }
       }
-    }
-    const dark = setting === 'dark' || (setting !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  })()
-</script>
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{
-  "imports": {
-    "chess.js": "./vendor/chess.js",
-    "d3-force": "./vendor/d3-force.js",
-    "d3-dispatch": "./vendor/d3-dispatch.js",
-    "d3-quadtree": "./vendor/d3-quadtree.js",
-    "d3-timer": "./vendor/d3-timer.js"
-  }
-}
-</script>
-<script type="module" src="games.js"></script>
-</head>
-<body class="games-page no-games">
-
-<header class="topbar">
-  <a class="brand" href="./" title="Master games">
-    <svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 8 3.5 4M8 8l4.5-4M8 8v5"/><circle cx="8" cy="8" r="2"/><circle cx="3.5" cy="4" r="1.25"/><circle cx="12.5" cy="4" r="1.25"/><circle cx="8" cy="13" r="1.25"/></svg>
-    <span>Chess openings</span>
-  </a>
-  <span class="crumb">Your games</span>
-  <span class="summary" id="summary"></span>
-  <div class="search">
-    <input id="search" type="search" placeholder="Search your openings" autocomplete="off" spellcheck="false" aria-label="Search your openings">
-    <ul class="results" id="results" hidden></ul>
-  </div>
-  <div class="actions">
-    <button class="btn btn-sm" id="import-open" type="button">Import games</button>
-    <a class="btn btn-sm wide-only" href="./">Master games</a>
-    <button class="btn btn-sm" id="about-open" type="button">About</button>
-    <button class="btn btn-icon" id="theme" type="button"></button>
-    <a class="btn btn-icon" href="https://github.com/joshuadam/chess-visualization" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub">
-      <svg class="filled" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
-    </a>
-  </div>
-</header>
-
-<main class="layout">
-  <section class="stage" aria-label="Graph of your positions">
-    <canvas id="graph"></canvas>
-    <div class="stage-tools">
-      <div class="segmented" role="group" aria-label="Your color">
-        <button type="button" id="side-both" data-side="both" aria-pressed="true">Both <span id="count-both"></span></button>
-        <button type="button" id="side-white" data-side="white" aria-pressed="false">White <span id="count-white"></span></button>
-        <button type="button" id="side-black" data-side="black" aria-pressed="false">Black <span id="count-black"></span></button>
+    </script>
+    <script type="module" src="games.js"></script>
+  </head>
+  <body class="games-page no-games">
+    <header class="topbar">
+      <a class="brand" href="./" title="Master games">
+        <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 8 3.5 4M8 8l4.5-4M8 8v5" />
+          <circle cx="8" cy="8" r="2" />
+          <circle cx="3.5" cy="4" r="1.25" />
+          <circle cx="12.5" cy="4" r="1.25" />
+          <circle cx="8" cy="13" r="1.25" />
+        </svg>
+        <span>Chess openings</span>
+      </a>
+      <span class="crumb">Your games</span>
+      <span class="summary" id="summary"></span>
+      <div class="search">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search your openings"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search your openings"
+        />
+        <ul class="results" id="results" hidden></ul>
       </div>
-    </div>
-    <div class="stage-corner">
-      <div class="progress" id="progress" hidden>
-        <div class="progress-head">
-          <span id="progress-text"></span>
-          <button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Pause Stockfish" title="Pause Stockfish">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="pause-icon" d="M5.5 4v8M10.5 4v8"/><path class="play-icon" d="M5 3.5v9l7.5-4.5z"/></svg>
-          </button>
-        </div>
-        <span class="meter"><span id="progress-bar"></span></span>
-        <label class="threads" title="How many positions this page can send to the server at once">
-          <input type="range" id="threads" min="1" max="1" step="1" aria-label="Concurrent analysis requests">
-          <span id="threads-text"></span>
-        </label>
+      <div class="actions">
+        <button class="btn btn-sm" id="import-open" type="button">Import games</button>
+        <a class="btn btn-sm wide-only" href="./">Master games</a>
+        <button class="btn btn-sm" id="about-open" type="button">About</button>
+        <button class="btn btn-icon" id="theme" type="button"></button>
+        <a
+          class="btn btn-icon"
+          href="https://github.com/joshuadam/chess-visualization"
+          target="_blank"
+          rel="noopener"
+          title="Source code on GitHub"
+          aria-label="Source code on GitHub"
+        >
+          <svg class="filled" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+            />
+          </svg>
+        </a>
       </div>
-      <label class="graph-option" id="hide-once-label"><input type="checkbox" id="hide-once"> Hide positions reached once</label>
-    </div>
-    <ul class="legend" id="legend"></ul>
-    <p class="hint">Scroll to zoom · drag to move · click a position</p>
-    <div class="tooltip" id="tooltip" hidden></div>
-    <div class="empty-state" id="empty">
-      <h2 id="empty-title">See your openings as a graph</h2>
-      <p id="empty-text">Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. The server analyzes your moves with Stockfish.</p>
-      <button class="btn btn-primary" id="empty-action" type="button">Import games</button>
-    </div>
-  </section>
-
-  <aside class="side">
-    <section class="box">
-      <header class="box-head">
-        <h1 id="title">Starting position</h1>
-        <span class="pill" id="eco" hidden></span>
-      </header>
-      <div class="box-body">
-        <div class="board" id="board"></div>
-        <div class="controls">
-          <button class="btn btn-icon" id="back" type="button" title="Back (←)" aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
-          <button class="btn btn-icon" id="forward" type="button" title="Most played move (→)" aria-label="Most played move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
-          <button class="btn btn-sm" id="start" type="button">Start</button>
-          <button class="btn btn-sm" id="flip" type="button">Flip</button>
-          <span class="status" id="status"></span>
-        </div>
-        <p class="eval" id="eval"></p>
-        <ol class="line" id="line"></ol>
-      </div>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Next moves</h2>
-        <span class="caption" id="next-caption"></span>
-      </header>
-      <ul class="rows quality-rows" id="next"></ul>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Your moves</h2>
-        <span class="caption" id="stats-caption"></span>
-      </header>
-      <div class="box-body" id="stats-body"></div>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Your most common mistakes</h2>
-        <div class="toggles" role="group" aria-label="Show in the list">
-          <button type="button" class="q-inaccuracy" data-quality="inaccuracy" aria-pressed="true" aria-label="Inaccuracies">?!</button>
-          <button type="button" class="q-mistake" data-quality="mistake" aria-pressed="true" aria-label="Mistakes">?</button>
-          <button type="button" class="q-blunder" data-quality="blunder" aria-pressed="true" aria-label="Blunders">??</button>
-        </div>
-      </header>
-      <ul class="rows mistakes" id="mistakes"></ul>
-      <div class="box-foot" id="mistakes-foot" hidden><button class="btn btn-sm" id="mistakes-more" type="button"></button></div>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Your results</h2>
-        <span class="caption" id="games-caption"></span>
-      </header>
-      <div class="box-body" id="results-body"></div>
-      <ul class="rows game-list" id="game-list"></ul>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Reached from</h2>
-        <span class="caption" id="previous-caption"></span>
-      </header>
-      <ul class="rows" id="previous"></ul>
-    </section>
-  </aside>
-</main>
-
-<div class="preview" id="preview" hidden>
-  <div class="board" id="preview-board"></div>
-  <div id="preview-text"></div>
-</div>
-
-<dialog class="dialog dialog-wide" id="import" aria-labelledby="import-title">
-  <form id="import-form" novalidate>
-    <header class="box-head">
-      <h2 id="import-title">Import your games</h2>
-      <button class="btn btn-icon" id="import-close" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
     </header>
-    <div class="box-body form">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="lichess" aria-selected="false">Lichess</button>
-        <button type="button" role="tab" data-tab="chesscom" aria-selected="true">Chess.com</button>
-        <button type="button" role="tab" data-tab="file" aria-selected="false">PGN file</button>
-      </div>
 
-      <div class="tab-panel" data-panel="online" hidden>
-        <label class="field">
-          <span>Username</span>
-          <input id="username" type="text" autocomplete="off" spellcheck="false" placeholder="Your username">
-        </label>
-        <div class="field-row">
-          <label class="field">
-            <span>Games</span>
-            <select id="max">
-              <option value="25">Last 25</option>
-              <option value="50">Last 50</option>
-              <option value="100" selected>Last 100</option>
-              <option value="200">Last 200</option>
-              <option value="500">Last 500</option>
-              <option value="1000">Last 1,000</option>
-              <option value="2000">Last 2,000</option>
-            </select>
-          </label>
-          <fieldset class="field">
-            <legend>Time controls</legend>
-            <div class="chips" id="speeds"></div>
-          </fieldset>
+    <main class="layout">
+      <section class="stage" aria-label="Graph of your positions">
+        <canvas id="graph"></canvas>
+        <div class="stage-tools">
+          <div class="segmented" role="group" aria-label="Your color">
+            <button type="button" id="side-both" data-side="both" aria-pressed="true">
+              Both <span id="count-both"></span>
+            </button>
+            <button type="button" id="side-white" data-side="white" aria-pressed="false">
+              White <span id="count-white"></span>
+            </button>
+            <button type="button" id="side-black" data-side="black" aria-pressed="false">
+              Black <span id="count-black"></span>
+            </button>
+          </div>
         </div>
-        <p class="note">Reads your latest games from the Lichess API.</p>
-      </div>
-
-      <div class="tab-panel" data-panel="chesscom">
-        <p>Chess.com archive for <b>gongenae</b></p>
-        <p class="note">Syncs daily at noon, Paris time. The PGN download includes every available move. The analysis settings below apply to the opening graph.</p>
-        <a href="/api/chesscom/games.pgn?download">Download full PGN</a>
-      </div>
-
-      <div class="tab-panel" data-panel="file" hidden>
-        <label class="drop" id="drop">
-          <input id="files" type="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" multiple>
-          <span><b>Choose PGN files</b> or drop them here</span>
-          <span class="note" id="files-note">One file or many. Each game needs its White and Black tags.</span>
-        </label>
-        <label class="field">
-          <span>Or paste PGN</span>
-          <textarea id="paste" rows="4" spellcheck="false" placeholder="[Event &quot;Live Chess&quot;]&#10;[White &quot;you&quot;]&#10;…"></textarea>
-        </label>
-        <label class="field">
-          <span>Your name in these games</span>
-          <input id="player" type="text" list="player-list" autocomplete="off" spellcheck="false" placeholder="Found from the games">
-          <datalist id="player-list"></datalist>
-        </label>
-        <details class="howto">
-          <summary>How to export your games</summary>
-          <ul>
-            <li><b>Chess.com</b>: open your game archive at <a href="https://www.chess.com/games/archive" target="_blank" rel="noopener">chess.com/games/archive</a>, select the games and click Download.</li>
-            <li><b>Lichess</b>: open <code>https://lichess.org/api/games/user/&lt;your name&gt;</code> in your browser. It downloads all your games as one PGN file.</li>
-            <li>Any other PGN file works too, for example from a chess program or an over-the-board tournament.</li>
-          </ul>
-        </details>
-      </div>
-
-      <fieldset class="settings">
-        <legend>Analysis</legend>
-        <div class="field-row">
-          <label class="field">
-            <span>Moves to analyze per game</span>
-            <select id="plies">
-              <option value="12">First 6 moves</option>
-              <option value="16">First 8 moves</option>
-              <option value="20" selected>First 10 moves</option>
-              <option value="24">First 12 moves</option>
-              <option value="30">First 15 moves</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Stockfish depth</span>
-            <select id="depth">
-              <option value="12">12, fast</option>
-              <option value="16" selected>16, normal</option>
-              <option value="20">20, thorough</option>
-            </select>
-          </label>
+        <div class="stage-corner">
+          <div class="progress" id="progress" hidden>
+            <div class="progress-head">
+              <span id="progress-text"></span>
+              <button
+                class="pause"
+                id="pause"
+                type="button"
+                aria-pressed="false"
+                aria-label="Pause Stockfish"
+                title="Pause Stockfish"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path class="pause-icon" d="M5.5 4v8M10.5 4v8" />
+                  <path class="play-icon" d="M5 3.5v9l7.5-4.5z" />
+                </svg>
+              </button>
+            </div>
+            <span class="meter"><span id="progress-bar"></span></span>
+            <label class="threads" title="How many positions this page can send to the server at once">
+              <input type="range" id="threads" min="1" max="1" step="1" aria-label="Concurrent analysis requests" />
+              <span id="threads-text"></span>
+            </label>
+          </div>
+          <label class="graph-option" id="hide-once-label"
+            ><input type="checkbox" id="hide-once" /> Hide positions reached once</label
+          >
         </div>
-        <label class="check" id="keep-label" hidden><input id="keep" type="checkbox"> Keep the games that are already imported</label>
-      </fieldset>
+        <ul class="legend" id="legend"></ul>
+        <p class="hint">Scroll to zoom · drag to move · click a position</p>
+        <div class="tooltip" id="tooltip" hidden></div>
+        <div class="empty-state" id="empty">
+          <h2 id="empty-title">See your openings as a graph</h2>
+          <p id="empty-text">
+            Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every
+            move an edge. The server analyzes your moves with Stockfish.
+          </p>
+          <button class="btn btn-primary" id="empty-action" type="button">Import games</button>
+        </div>
+      </section>
 
-      <p class="message" id="import-message" role="status"></p>
+      <aside class="side">
+        <section class="box">
+          <header class="box-head">
+            <h1 id="title">Starting position</h1>
+            <span class="pill" id="eco" hidden></span>
+          </header>
+          <div class="box-body">
+            <div class="board" id="board"></div>
+            <div class="controls">
+              <button class="btn btn-icon" id="back" type="button" title="Back (←)" aria-label="Back">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+              </button>
+              <button
+                class="btn btn-icon"
+                id="forward"
+                type="button"
+                title="Most played move (→)"
+                aria-label="Most played move"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+              </button>
+              <button class="btn btn-sm" id="start" type="button">Start</button>
+              <button class="btn btn-sm" id="flip" type="button">Flip</button>
+              <span class="status" id="status"></span>
+            </div>
+            <p class="eval" id="eval"></p>
+            <ol class="line" id="line"></ol>
+          </div>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Next moves</h2>
+            <span class="caption" id="next-caption"></span>
+          </header>
+          <ul class="rows quality-rows" id="next"></ul>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Your moves</h2>
+            <span class="caption" id="stats-caption"></span>
+          </header>
+          <div class="box-body" id="stats-body"></div>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Your most common mistakes</h2>
+            <div class="toggles" role="group" aria-label="Show in the list">
+              <button
+                type="button"
+                class="q-inaccuracy"
+                data-quality="inaccuracy"
+                aria-pressed="true"
+                aria-label="Inaccuracies"
+              >
+                ?!
+              </button>
+              <button type="button" class="q-mistake" data-quality="mistake" aria-pressed="true" aria-label="Mistakes">
+                ?
+              </button>
+              <button type="button" class="q-blunder" data-quality="blunder" aria-pressed="true" aria-label="Blunders">
+                ??
+              </button>
+            </div>
+          </header>
+          <ul class="rows mistakes" id="mistakes"></ul>
+          <div class="box-foot" id="mistakes-foot" hidden>
+            <button class="btn btn-sm" id="mistakes-more" type="button"></button>
+          </div>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Your results</h2>
+            <span class="caption" id="games-caption"></span>
+          </header>
+          <div class="box-body" id="results-body"></div>
+          <ul class="rows game-list" id="game-list"></ul>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Reached from</h2>
+            <span class="caption" id="previous-caption"></span>
+          </header>
+          <ul class="rows" id="previous"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <div class="preview" id="preview" hidden>
+      <div class="board" id="preview-board"></div>
+      <div id="preview-text"></div>
     </div>
-    <footer class="box-foot dialog-foot">
-      <span class="spacer"></span>
-      <button class="btn btn-sm" id="apply" type="button" hidden>Apply to current games</button>
-      <button class="btn btn-sm" id="import-cancel" type="button">Cancel</button>
-      <button class="btn btn-sm btn-primary" id="import-submit" type="submit">Import</button>
-    </footer>
-  </form>
-</dialog>
 
-<dialog class="dialog" id="about" aria-labelledby="about-title">
-  <header class="box-head">
-    <h2 id="about-title">About</h2>
-    <button class="btn btn-icon" id="about-close" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
-  </header>
-  <div class="box-body prose" id="about-body"></div>
-</dialog>
+    <dialog class="dialog dialog-wide" id="import" aria-labelledby="import-title">
+      <form id="import-form" novalidate>
+        <header class="box-head">
+          <h2 id="import-title">Import your games</h2>
+          <button class="btn btn-icon" id="import-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+          </button>
+        </header>
+        <div class="box-body form">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-tab="lichess" aria-selected="false">Lichess</button>
+            <button type="button" role="tab" data-tab="chesscom" aria-selected="true">Chess.com</button>
+            <button type="button" role="tab" data-tab="file" aria-selected="false">PGN file</button>
+          </div>
 
-</body>
+          <div class="tab-panel" data-panel="online" hidden>
+            <label class="field">
+              <span>Username</span>
+              <input id="username" type="text" autocomplete="off" spellcheck="false" placeholder="Your username" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Games</span>
+                <select id="max">
+                  <option value="25">Last 25</option>
+                  <option value="50">Last 50</option>
+                  <option value="100" selected>Last 100</option>
+                  <option value="200">Last 200</option>
+                  <option value="500">Last 500</option>
+                  <option value="1000">Last 1,000</option>
+                  <option value="2000">Last 2,000</option>
+                </select>
+              </label>
+              <fieldset class="field">
+                <legend>Time controls</legend>
+                <div class="chips" id="speeds"></div>
+              </fieldset>
+            </div>
+            <p class="note">Reads your latest games from the Lichess API.</p>
+          </div>
+
+          <div class="tab-panel" data-panel="chesscom">
+            <p>Chess.com archive for <b>gongenae</b></p>
+            <p class="note">
+              Syncs daily at noon, Paris time. The PGN download includes every available move. The analysis settings
+              below apply to the opening graph.
+            </p>
+            <a href="/api/chesscom/games.pgn?download">Download full PGN</a>
+          </div>
+
+          <div class="tab-panel" data-panel="file" hidden>
+            <label class="drop" id="drop">
+              <input id="files" type="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" multiple />
+              <span><b>Choose PGN files</b> or drop them here</span>
+              <span class="note" id="files-note">One file or many. Each game needs its White and Black tags.</span>
+            </label>
+            <label class="field">
+              <span>Or paste PGN</span>
+              <textarea
+                id="paste"
+                rows="4"
+                spellcheck="false"
+                placeholder='[Event "Live Chess"]&#10;[White "you"]&#10;…'
+              ></textarea>
+            </label>
+            <label class="field">
+              <span>Your name in these games</span>
+              <input
+                id="player"
+                type="text"
+                list="player-list"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Found from the games"
+              />
+              <datalist id="player-list"></datalist>
+            </label>
+            <details class="howto">
+              <summary>How to export your games</summary>
+              <ul>
+                <li>
+                  <b>Chess.com</b>: open your game archive at
+                  <a href="https://www.chess.com/games/archive" target="_blank" rel="noopener"
+                    >chess.com/games/archive</a
+                  >, select the games and click Download.
+                </li>
+                <li>
+                  <b>Lichess</b>: open <code>https://lichess.org/api/games/user/&lt;your name&gt;</code> in your
+                  browser. It downloads all your games as one PGN file.
+                </li>
+                <li>Any other PGN file works too, for example from a chess program or an over-the-board tournament.</li>
+              </ul>
+            </details>
+          </div>
+
+          <fieldset class="settings">
+            <legend>Analysis</legend>
+            <div class="field-row">
+              <label class="field">
+                <span>Moves to analyze per game</span>
+                <select id="plies">
+                  <option value="12">First 6 moves</option>
+                  <option value="16">First 8 moves</option>
+                  <option value="20" selected>First 10 moves</option>
+                  <option value="24">First 12 moves</option>
+                  <option value="30">First 15 moves</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Stockfish depth</span>
+                <select id="depth">
+                  <option value="12">12, fast</option>
+                  <option value="16" selected>16, normal</option>
+                  <option value="20">20, thorough</option>
+                </select>
+              </label>
+            </div>
+            <label class="check" id="keep-label" hidden
+              ><input id="keep" type="checkbox" /> Keep the games that are already imported</label
+            >
+          </fieldset>
+
+          <p class="message" id="import-message" role="status"></p>
+        </div>
+        <footer class="box-foot dialog-foot">
+          <span class="spacer"></span>
+          <button class="btn btn-sm" id="apply" type="button" hidden>Apply to current games</button>
+          <button class="btn btn-sm" id="import-cancel" type="button">Cancel</button>
+          <button class="btn btn-sm btn-primary" id="import-submit" type="submit">Import</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="about" aria-labelledby="about-title">
+      <header class="box-head">
+        <h2 id="about-title">About</h2>
+        <button class="btn btn-icon" id="about-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+        </button>
+      </header>
+      <div class="box-body prose" id="about-body"></div>
+    </dialog>
+  </body>
 </html>

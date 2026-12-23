@@ -1,4 +1,4 @@
-export const MATE = 100000
+const MATE = 100000
 
 export async function serverWorkers() {
   try {
@@ -28,7 +28,7 @@ export async function analyzePosition(fen, depth, signal) {
 }
 
 // The chance to win, from -1 to 1, as Lichess computes it from centipawns.
-export function winChance(cp) {
+function winChance(cp) {
   if (Math.abs(cp) > MATE - 1000) return Math.sign(cp)
   const clamped = Math.max(-1000, Math.min(1000, cp))
   return 2 / (1 + Math.exp(-0.00368208 * clamped)) - 1
@@ -50,7 +50,8 @@ export function judge(turn, uci, before, after) {
   const drop = Math.max(0, sign * (winChance(before.cp) - winChance(after.cp)))
   const clamp = cp => Math.max(-1000, Math.min(1000, cp))
   const pawns = Math.max(0, sign * (clamp(before.cp) - clamp(after.cp))) / 100
-  const quality = uci === before.best ? 'best' : drop < 0.1 ? 'good' : drop < 0.2 ? 'inaccuracy' : drop < 0.3 ? 'mistake' : 'blunder'
+  const quality =
+    uci === before.best ? 'best' : drop < 0.1 ? 'good' : drop < 0.2 ? 'inaccuracy' : drop < 0.3 ? 'mistake' : 'blunder'
   return { quality, drop, pawns }
 }
 

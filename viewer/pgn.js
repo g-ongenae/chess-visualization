@@ -27,7 +27,7 @@ export function parsePgn(text) {
   return games
 }
 
-export function parseMoves(text) {
+function parseMoves(text) {
   const moves = []
   let depth = 0
   let start = -1
@@ -70,7 +70,7 @@ function cleanMove(token) {
   return move
 }
 
-export function isStandard(tags) {
+function isStandard(tags) {
   const variant = (tags.Variant ?? 'standard').toLowerCase()
   if (variant !== 'standard' && variant !== 'chess') return false
   return !tags.FEN || tags.FEN === startFen
@@ -109,14 +109,19 @@ export function gamesOf(parsed, names, source) {
     const date = (tags.UTCDate ?? tags.Date ?? '').replaceAll('.', '-')
     const time = tags.UTCTime ?? tags.EndTime?.split(' ')[0] ?? ''
     games.push({
-      id: tags.Link ?? (tags.Site?.startsWith('http') ? tags.Site : `${tags.White}|${tags.Black}|${date}|${time}|${moves.slice(0, 30).join(' ')}`),
+      id:
+        tags.Link ??
+        (tags.Site?.startsWith('http')
+          ? tags.Site
+          : `${tags.White}|${tags.Black}|${date}|${time}|${moves.slice(0, 30).join(' ')}`),
       url: tags.Link ?? (tags.Site?.startsWith('http') ? tags.Site : ''),
       source,
       color,
       player: color === 'w' ? tags.White : tags.Black,
       opponent: (color === 'w' ? tags.Black : tags.White) ?? '?',
       opponentElo: (color === 'w' ? tags.BlackElo : tags.WhiteElo) ?? '',
-      outcome: result === won ? 'win' : result === lost ? 'loss' : result === '1/2-1/2' || result === '½-½' ? 'draw' : null,
+      outcome:
+        result === won ? 'win' : result === lost ? 'loss' : result === '1/2-1/2' || result === '½-½' ? 'draw' : null,
       date: /^\d{4}-\d\d-\d\d$/.test(date) ? date : '',
       time,
       speed: speedOf(tags),
@@ -126,7 +131,7 @@ export function gamesOf(parsed, names, source) {
   return { games, skipped }
 }
 
-export function speedOf(tags) {
+function speedOf(tags) {
   const control = tags.TimeControl ?? ''
   if (control.includes('/') || /correspondence|daily/i.test(tags.Event ?? '')) return 'daily'
   const [base, increment = 0] = control.split('+').map(Number)

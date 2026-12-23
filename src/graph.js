@@ -6,7 +6,7 @@ import { parseMoves } from './pgn.js'
 import { positionKey, startFen } from './tree.js'
 
 export const sourceOptions = {
-  'source': { type: 'string' },
+  source: { type: 'string' },
   'source-url': { type: 'string' },
   'source-note': { type: 'string' }
 }
@@ -16,7 +16,11 @@ export const graphFile = dir => join(dir, 'graph.json')
 // The named openings from data/openings.tsv, by position: { key: [eco, name] }.
 export async function loadOpenings() {
   const file = new URL('../data/openings.tsv', import.meta.url)
-  const rows = (await readFile(file, 'utf8')).split(/\r?\n/).slice(1).map(row => row.split('\t')).filter(row => row[2])
+  const rows = (await readFile(file, 'utf8'))
+    .split(/\r?\n/)
+    .slice(1)
+    .map(row => row.split('\t'))
+    .filter(row => row[2])
   const positions = new Positions(rows.length)
   const openings = {}
   rows.forEach(([eco, name, pgn], i) => {
@@ -58,7 +62,11 @@ export function makeGraph(order, openings) {
       depth: node.line.length
     }
   })
-  const meta = { positions: nodes.length, games: nodes[0]?.games ?? 0, plies: Math.max(0, ...nodes.map(node => node.depth)) }
+  const meta = {
+    positions: nodes.length,
+    games: nodes[0]?.games ?? 0,
+    plies: Math.max(0, ...nodes.map(node => node.depth))
+  }
   return { meta, nodes, links }
 }
 

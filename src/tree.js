@@ -48,12 +48,22 @@ function grow(array, size) {
   return next
 }
 
-const createNode = (key, hash, sample, ply, clock) => ({ key, hash, sample, ply, clock, games: 0, results: [0, 0, 0, 0], moves: new Map() })
+const createNode = (key, hash, sample, ply, clock) => ({
+  key,
+  hash,
+  sample,
+  ply,
+  clock,
+  games: 0,
+  results: [0, 0, 0, 0],
+  moves: new Map()
+})
 
 export function buildTree({ count, plies, moves, results, names }, { minGames, maxPositions }) {
   const positions = new Positions(count)
   const root = createNode(positionKey(startFen), positions.hash(0), 0, 0, 0)
   const nodes = new Map([[root.hash, root]])
+  // oxlint-disable-next-line unicorn/no-new-array -- Preallocate one slot per game.
   let previous = new Array(count).fill(root)
   let alive = Int32Array.from({ length: count }, (_, g) => g)
   root.games = count
@@ -84,6 +94,7 @@ export function buildTree({ count, plies, moves, results, names }, { minGames, m
     }
 
     const threshold = cutoff(nodes, tallies, slots.size, minGames, maxPositions)
+    // oxlint-disable-next-line unicorn/no-new-array -- Preallocate one entry per position slot.
     const found = new Array(slots.size)
     for (let slot = 0; slot < slots.size; slot++) {
       let node = nodes.get(hashes[slot])
@@ -99,6 +110,7 @@ export function buildTree({ count, plies, moves, results, names }, { minGames, m
       for (let r = 0; r < 4; r++) node.results[r] += tallies[slot * 5 + 1 + r]
     }
 
+    // oxlint-disable-next-line unicorn/no-new-array -- Preallocate one slot per game.
     const current = new Array(count)
     for (const g of next) {
       const parent = previous[g]
@@ -121,7 +133,8 @@ export function buildTree({ count, plies, moves, results, names }, { minGames, m
   const order = select(root, nodes, maxPositions)
   for (const node of order) {
     node.fen = node === root ? startFen : `${node.key} ${node.clock} ${Math.floor(node.ply / 2) + 1}`
-    if (node !== root && !node.via) node.path = Array.from({ length: node.ply }, (_, i) => names[moves[node.sample * plies + i]])
+    if (node !== root && !node.via)
+      node.path = Array.from({ length: node.ply }, (_, i) => names[moves[node.sample * plies + i]])
   }
   return order
 }

@@ -5,7 +5,7 @@ export const speeds = {
 }
 
 // An error to show in the import dialog. file is true when importing a PGN file is the way around it.
-export class ImportError extends Error {
+class ImportError extends Error {
   constructor(message, { file = true } = {}) {
     super(message)
     this.name = 'ImportError'
@@ -13,7 +13,13 @@ export class ImportError extends Error {
   }
 }
 
-const lichessPerfs = { bullet: ['ultraBullet', 'bullet'], blitz: ['blitz'], rapid: ['rapid'], classical: ['classical'], daily: ['correspondence'] }
+const lichessPerfs = {
+  bullet: ['ultraBullet', 'bullet'],
+  blitz: ['blitz'],
+  rapid: ['rapid'],
+  classical: ['classical'],
+  daily: ['correspondence']
+}
 
 // Lichess streams the games as PGN, newest first. Without a token it sends about 20 games a second.
 // After a 429 Lichess wants a full minute of rest, so there is no retry here.
@@ -56,12 +62,21 @@ async function request(url, init, site) {
     return await fetch(url, init)
   } catch (error) {
     if (error.name === 'AbortError') throw error
-    throw new ImportError(`Could not read your games from ${site}. Check your connection and try again, or download your games from ${site} and import the PGN file.`)
+    throw new ImportError(
+      `Could not read your games from ${site}. Check your connection and try again, or download your games from ${site} and import the PGN file.`
+    )
   }
 }
 
 function check(response, site) {
-  if (response.status === 429) throw new ImportError(`${site} is limiting how fast games can be read. Wait a minute and try again, or download your games from ${site} and import the PGN file.`)
-  if (response.status === 403) throw new ImportError(`${site} refused the request. Download your games from ${site} and import the PGN file instead.`)
-  if (!response.ok) throw new ImportError(`${site} answered with error ${response.status}. Try again later, or import a PGN file.`)
+  if (response.status === 429)
+    throw new ImportError(
+      `${site} is limiting how fast games can be read. Wait a minute and try again, or download your games from ${site} and import the PGN file.`
+    )
+  if (response.status === 403)
+    throw new ImportError(
+      `${site} refused the request. Download your games from ${site} and import the PGN file instead.`
+    )
+  if (!response.ok)
+    throw new ImportError(`${site} answered with error ${response.status}. Try again later, or import a PGN file.`)
 }

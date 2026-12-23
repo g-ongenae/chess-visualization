@@ -20,7 +20,9 @@ const plies = Number(values.plies)
 const minGames = Number(values['min-games'])
 const maxPositions = Number(values['max-positions'])
 
-const files = (await readdir(input)).filter(file => extname(file).toLowerCase() === '.pgn').map(file => join(input, file))
+const files = (await readdir(input))
+  .filter(file => extname(file).toLowerCase() === '.pgn')
+  .map(file => join(input, file))
 if (!files.length) {
   console.log(`No .pgn files found in ${input}`)
   process.exit(1)
@@ -33,4 +35,6 @@ if (!games.count) process.exit(1)
 const graph = makeGraph(buildTree(games, { minGames, maxPositions }), await loadOpenings())
 await mkdir(output, { recursive: true })
 await writeFile(graphFile(output), JSON.stringify(graph))
-console.log(`Wrote ${graph.nodes.length.toLocaleString('en-US')} positions to ${graphFile(output)} in ${((Date.now() - started) / 1000).toFixed(1)}s`)
+console.log(
+  `Wrote ${graph.nodes.length.toLocaleString('en-US')} positions to ${graphFile(output)} in ${((Date.now() - started) / 1000).toFixed(1)}s`
+)

@@ -1,126 +1,168 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Chess openings</title>
-<meta name="description" content="Every opening position from master chess games as one explorable graph. Click a position to see the board, the results and the moves that follow.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f2328'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff'/%3E%3Ccircle cx='3.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='8' cy='13' r='1.2' fill='%23fff'/%3E%3C/svg%3E">
-<script>
-  (() => {
-    const query = new URLSearchParams(location.search).get('theme')
-    let setting = query
-    if (setting !== 'light' && setting !== 'dark') {
-      try {
-        setting = localStorage.getItem('theme')
-      } catch {
-        setting = null
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Chess openings</title>
+    <meta
+      name="description"
+      content="Every opening position from master chess games as one explorable graph. Click a position to see the board, the results and the moves that follow."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f2328'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff'/%3E%3Ccircle cx='3.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='8' cy='13' r='1.2' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <script>
+      ;(() => {
+        const query = new URLSearchParams(location.search).get('theme')
+        let setting = query
+        if (setting !== 'light' && setting !== 'dark') {
+          try {
+            setting = localStorage.getItem('theme')
+          } catch {
+            setting = null
+          }
+        }
+        const dark = setting === 'dark' || (setting !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      })()
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "chess.js": "./vendor/chess.js",
+          "d3-force": "./vendor/d3-force.js",
+          "d3-dispatch": "./vendor/d3-dispatch.js",
+          "d3-quadtree": "./vendor/d3-quadtree.js",
+          "d3-timer": "./vendor/d3-timer.js"
+        }
       }
-    }
-    const dark = setting === 'dark' || (setting !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  })()
-</script>
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{
-  "imports": {
-    "chess.js": "./vendor/chess.js",
-    "d3-force": "./vendor/d3-force.js",
-    "d3-dispatch": "./vendor/d3-dispatch.js",
-    "d3-quadtree": "./vendor/d3-quadtree.js",
-    "d3-timer": "./vendor/d3-timer.js"
-  }
-}
-</script>
-<script type="module" src="app.js"></script>
-</head>
-<body>
-
-<header class="topbar">
-  <a class="brand" href="./">
-    <svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 8 3.5 4M8 8l4.5-4M8 8v5"/><circle cx="8" cy="8" r="2"/><circle cx="3.5" cy="4" r="1.25"/><circle cx="12.5" cy="4" r="1.25"/><circle cx="8" cy="13" r="1.25"/></svg>
-    <span>Chess openings</span>
-  </a>
-  <span class="summary" id="summary"></span>
-  <div class="search">
-    <input id="search" type="search" placeholder="Search openings" autocomplete="off" spellcheck="false" aria-label="Search openings">
-    <ul class="results" id="results" hidden></ul>
-  </div>
-  <div class="actions">
-    <a class="btn btn-sm" href="games.html" title="Visualize your own games, with Stockfish judging your moves">Your games</a>
-    <button class="btn btn-sm" id="about-open" type="button">About</button>
-    <button class="btn btn-icon" id="theme" type="button"></button>
-    <a class="btn btn-icon" href="https://github.com/joshuadam/chess-visualization" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub">
-      <svg class="filled" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
-    </a>
-  </div>
-</header>
-
-<main class="layout">
-  <section class="stage" aria-label="Graph of positions">
-    <canvas id="graph"></canvas>
-    <div class="stage-tools">
-      <button class="btn btn-sm" id="fit" type="button">Fit</button>
-    </div>
-    <ul class="legend" id="legend"></ul>
-    <p class="hint">Scroll to zoom · drag to move · click a position</p>
-    <div class="tooltip" id="tooltip" hidden></div>
-  </section>
-
-  <aside class="side">
-    <section class="box">
-      <header class="box-head">
-        <h1 id="title">Starting position</h1>
-        <span class="pill" id="eco" hidden></span>
-      </header>
-      <div class="box-body">
-        <div class="board" id="board"></div>
-        <div class="controls">
-          <button class="btn btn-icon" id="back" type="button" title="Back (←)" aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
-          <button class="btn btn-icon" id="forward" type="button" title="Most played move (→)" aria-label="Most played move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
-          <button class="btn btn-sm" id="start" type="button">Start</button>
-          <button class="btn btn-sm" id="flip" type="button">Flip</button>
-          <span class="status" id="status"></span>
-        </div>
-        <ol class="line" id="line"></ol>
+    </script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 8 3.5 4M8 8l4.5-4M8 8v5" />
+          <circle cx="8" cy="8" r="2" />
+          <circle cx="3.5" cy="4" r="1.25" />
+          <circle cx="12.5" cy="4" r="1.25" />
+          <circle cx="8" cy="13" r="1.25" />
+        </svg>
+        <span>Chess openings</span>
+      </a>
+      <span class="summary" id="summary"></span>
+      <div class="search">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search openings"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search openings"
+        />
+        <ul class="results" id="results" hidden></ul>
       </div>
-    </section>
+      <div class="actions">
+        <a class="btn btn-sm" href="games.html" title="Visualize your own games, with Stockfish judging your moves"
+          >Your games</a
+        >
+        <button class="btn btn-sm" id="about-open" type="button">About</button>
+        <button class="btn btn-icon" id="theme" type="button"></button>
+        <a
+          class="btn btn-icon"
+          href="https://github.com/joshuadam/chess-visualization"
+          target="_blank"
+          rel="noopener"
+          title="Source code on GitHub"
+          aria-label="Source code on GitHub"
+        >
+          <svg class="filled" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+            />
+          </svg>
+        </a>
+      </div>
+    </header>
 
-    <section class="box">
+    <main class="layout">
+      <section class="stage" aria-label="Graph of positions">
+        <canvas id="graph"></canvas>
+        <div class="stage-tools">
+          <button class="btn btn-sm" id="fit" type="button">Fit</button>
+        </div>
+        <ul class="legend" id="legend"></ul>
+        <p class="hint">Scroll to zoom · drag to move · click a position</p>
+        <div class="tooltip" id="tooltip" hidden></div>
+      </section>
+
+      <aside class="side">
+        <section class="box">
+          <header class="box-head">
+            <h1 id="title">Starting position</h1>
+            <span class="pill" id="eco" hidden></span>
+          </header>
+          <div class="box-body">
+            <div class="board" id="board"></div>
+            <div class="controls">
+              <button class="btn btn-icon" id="back" type="button" title="Back (←)" aria-label="Back">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+              </button>
+              <button
+                class="btn btn-icon"
+                id="forward"
+                type="button"
+                title="Most played move (→)"
+                aria-label="Most played move"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+              </button>
+              <button class="btn btn-sm" id="start" type="button">Start</button>
+              <button class="btn btn-sm" id="flip" type="button">Flip</button>
+              <span class="status" id="status"></span>
+            </div>
+            <ol class="line" id="line"></ol>
+          </div>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Results</h2>
+            <span class="caption" id="games"></span>
+          </header>
+          <div class="box-body" id="results-body"></div>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Next moves</h2>
+            <span class="caption" id="next-caption"></span>
+          </header>
+          <ul class="rows" id="next"></ul>
+        </section>
+
+        <section class="box">
+          <header class="box-head">
+            <h2>Reached from</h2>
+            <span class="caption" id="previous-caption"></span>
+          </header>
+          <ul class="rows" id="previous"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <dialog class="dialog" id="about" aria-labelledby="about-title">
       <header class="box-head">
-        <h2>Results</h2>
-        <span class="caption" id="games"></span>
+        <h2 id="about-title">About</h2>
+        <button class="btn btn-icon" id="about-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+        </button>
       </header>
-      <div class="box-body" id="results-body"></div>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Next moves</h2>
-        <span class="caption" id="next-caption"></span>
-      </header>
-      <ul class="rows" id="next"></ul>
-    </section>
-
-    <section class="box">
-      <header class="box-head">
-        <h2>Reached from</h2>
-        <span class="caption" id="previous-caption"></span>
-      </header>
-      <ul class="rows" id="previous"></ul>
-    </section>
-  </aside>
-</main>
-
-<dialog class="dialog" id="about" aria-labelledby="about-title">
-  <header class="box-head">
-    <h2 id="about-title">About</h2>
-    <button class="btn btn-icon" id="about-close" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
-  </header>
-  <div class="box-body prose" id="about-body"></div>
-</dialog>
-
-</body>
+      <div class="box-body prose" id="about-body"></div>
+    </dialog>
+  </body>
 </html>
