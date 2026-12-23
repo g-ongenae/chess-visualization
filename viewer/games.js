@@ -4,7 +4,7 @@ import { createBoard } from './board.js'
 import { $, number, percent, keyOf, escape, link, label, lineText, moveRows, setupTheme, setupDialog, placeTooltip, setupSearch, onKeys } from './ui.js'
 import { parsePgn, players, gamesOf, mergeGames } from './pgn.js'
 import { speeds, fetchLichess, fetchChessCom } from './sources.js'
-import { createEngine, judge, qualities, severity, formatScore, cpuThreads, maxWorkers, defaultWorkers } from './engine.js'
+import { analyzePosition, serverWorkers, judge, qualities, severity, formatScore } from './engine.js'
 import { buildRepertoire } from './repertoire.js'
 import * as store from './store.js'
 
@@ -30,16 +30,17 @@ const firstGames = 6
 
 const params = new URLSearchParams(location.search)
 setupTheme($('theme'), params)
-const [openings, evals] = await Promise.all([
+const [openings, evals, workers] = await Promise.all([
   fetch('data/openings.json').then(response => (response.ok ? response.json() : {})).catch(() => ({})),
-  store.loadEvals()
+  store.loadEvals(),
+  serverWorkers()
 ])
 
 const chess = new Chess()
 const board = createBoard($('board'), { onMove: move => play(move) })
 const preview = { board: createBoard($('preview-board'), { onMove: () => {} }), edge: null }
 const state = { session: null, trees: null, side: 'white', tree: null, graph: null, moves: [], node: null, path: [], opening: null, lineEdges: [], allMistakes: false, mistakes: [], shown: new Set(Object.keys(plural)), hideOnce: false }
-const analysis = { engine: null, queue: [], running: 0, total: 0, done: 0, generation: 0, depth: defaults.depth, failed: null, unsaved: new Map(), saveTimer: 0, threads: defaultWorkers(), paused: false }
+const analysis = { controller: null, queue: [], running: 0, total: 0, done: 0, generation: 0, depth: defaults.depth, failed: null, unsaved: new Map(), saveTimer: 0, threads: 1, paused: false }
 const importer = { tab: 'lichess', controller: null, files: [] }
 let liveTimer = 0
 
@@ -122,15 +123,14 @@ openImport()
 
 function start(session, { side = null, moves = [] } = {}) {
   state.session = session
-  const { plies, depth } = session.settings
-  analysis.depth = depth
+  const { plies } = session.settings
   state.trees = Object.fromEntries(sides.map(side => [side, buildRepertoire(session.games, { color: colorOf[side], plies, openings })]))
   document.body.classList.remove('no-games')
   for (const side of sides) $(`count-${side}`).textContent = number(state.trees[side].games.length)
   const names = [...new Set(session.games.map(game => game.player))]
   $('summary').textContent = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` and ${names.length - 2} more` : ''} · ${number(session.games.length)} ${session.games.length === 1 ? 'game' : 'games'}`
-  showSide(side && state.trees[side].games.length ? side : 'both', moves)
   analyze()
+  showSide(side && state.trees[side].games.length ? side : 'both', moves)
 }
 
 function showSide(side, moves = []) {
@@ -177,7 +177,7 @@ function showEmpty(kind) {
   delete action.dataset.side
   if (kind === 'start') {
     $('empty-title').textContent = 'See your openings as a graph'
-    $('empty-text').textContent = 'Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. Stockfish judges your moves, right in your browser.'
+    $('empty-text').textContent = 'Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. The server analyzes your moves with Stockfish.'
     action.textContent = 'Import games'
   } else if (kind === 'side') {
     $('empty-title').textContent = `No games as ${titles[state.side]}`
@@ -245,6 +245,9 @@ function edgeGroup(edge) {
 function analyze() {
   const depth = state.session.settings.depth
   const generation = ++analysis.generation
+  analysis.controller?.abort()
+  analysis.controller = new AbortController()
+  analysis.failed = null
   const positions = new Map()
   for (const tree of Object.values(state.trees)) {
     for (const node of tree.nodes) {
@@ -261,8 +264,6 @@ function analyze() {
   analysis.total = positions.size
   analysis.queue = [...positions.values()].filter(job => !isDone(job.key))
   analysis.done = analysis.total - analysis.queue.length
-  sortQueue()
-  pump()
 }
 
 function isDone(key) {
@@ -283,33 +284,34 @@ function prioritize(keys, fen) {
   for (const job of analysis.queue) (wanted.has(job.key) ? front : rest).push(job)
   analysis.queue = [...front, ...rest]
   if (fen && !isDone(keyOf(fen)) && !front.length) {
-    analysis.queue.unshift({ key: keyOf(fen), fen, games: 0, ply: 0, colors: new Set(), extra: true })
+    analysis.queue.unshift({ key: keyOf(fen), fen, games: 0, ply: 0, colors: new Set(), generation: analysis.generation, extra: true })
   }
   pump()
 }
 
 function pump() {
   if (analysis.failed || analysis.paused || !analysis.queue.length) return renderProgress()
-  try {
-    analysis.engine ??= createEngine('vendor/stockfish.js', analysis.threads)
-  } catch (error) {
-    return fail(error)
-  }
+  if (!workers) return fail(new Error('Open Your games on a server with Stockfish enabled.'))
   while (analysis.running < analysis.threads && analysis.queue.length) {
     const job = analysis.queue.shift()
-    const counts = !job.extra && job.generation === analysis.generation
+    const counts = !job.extra
     if (isDone(job.key)) {
       if (counts) analysis.done++
       continue
     }
     analysis.running++
-    analysis.engine.analyze(job.fen, analysis.depth)
+    analyzePosition(job.fen, analysis.depth, analysis.controller.signal)
       .then(result => {
+        if (job.generation !== analysis.generation || analysis.failed) return
+        if (!result) {
+          analysis.queue.push(job)
+          sortQueue()
+          return
+        }
         setEval(job.key, result)
-        if (counts && job.generation === analysis.generation) analysis.done++
+        if (counts) analysis.done++
       }, error => {
-        if (error.message === 'Stockfish stopped') analysis.queue.push(job)
-        else fail(error)
+        if (job.generation === analysis.generation && !analysis.failed) fail(error)
       })
       .finally(() => {
         analysis.running--
@@ -321,6 +323,7 @@ function pump() {
 
 function fail(error) {
   analysis.failed = error
+  analysis.controller?.abort()
   analysis.queue = []
   renderProgress()
   renderLive()
@@ -375,16 +378,17 @@ function renderProgress() {
   box.classList.toggle('done', done >= analysis.total)
 }
 
-// How much of the computer Stockfish takes: pause it, or change the number of workers. A change takes effect at once.
+// Control how many positions this page submits at once.
 function setupThreads() {
   const slider = $('threads')
-  slider.max = String(maxWorkers())
+  slider.max = String(Math.max(1, workers))
   slider.value = String(analysis.threads)
+  slider.disabled = workers < 2
+  $('pause').disabled = !workers
   renderThreads()
   slider.addEventListener('input', renderThreads)
   slider.addEventListener('change', () => {
     analysis.threads = Number(slider.value)
-    analysis.engine?.resize(analysis.threads)
     pump()
   })
   $('pause').addEventListener('click', () => {
@@ -399,7 +403,7 @@ function setupThreads() {
 
 function renderThreads() {
   const threads = Number($('threads').value)
-  $('threads-text').textContent = `${threads} of ${cpuThreads()} ${cpuThreads() === 1 ? 'thread' : 'threads'}`
+  $('threads-text').textContent = workers ? `${threads} of ${workers} server ${workers === 1 ? 'worker' : 'workers'}` : 'Server analysis unavailable'
 }
 
 // Moving around
@@ -511,7 +515,7 @@ function arrow(uci, kind) {
 function renderEval() {
   const evaluation = evals.get(keyOf(chess.fen()))
   if (!evaluation) {
-    $('eval').innerHTML = `<span class="note">${analysis.failed ? 'Stockfish is not available in this browser.' : 'Waiting for Stockfish…'}</span>`
+    $('eval').innerHTML = `<span class="note">${analysis.failed ? 'Server analysis is unavailable.' : 'Waiting for Stockfish…'}</span>`
     return
   }
   const best = evaluation.best ? sanOf(chess.fen(), evaluation.best) : ''
@@ -960,10 +964,10 @@ function renderAbout() {
   $('about-body').innerHTML = `
     <p>Your own games as one graph. Every position from the first moves of your games is a node and every move is an edge. Move orders that reach the same position meet in one node. Node size is the number of games. Your moves sums up how your own moves in these first moves were judged. Both shows all your games together. White and Black show only the games where you had that color.</p>
     <p>Stockfish checks every position and judges each of your moves by how much it lowers your chance to win, the way Lichess does. Only your own moves are judged: your opponents’ moves stay gray. Best is Stockfish’s own first choice. Good loses less than 5% chance to win, an inaccuracy 5 to 10%, a mistake 10 to 15% and a blunder more than 15%.</p>
-    <p>Everything runs in your browser. Your games come straight from Lichess or Chess.com, and Stockfish runs on your computer. By default it uses a quarter of your processor’s threads; the box at the top right can pause it or give it more or fewer threads. Your games are not stored: reloading the page clears them. Only Stockfish’s evaluations are kept in this browser, so positions you analyzed before come back at once.</p>
+    <p>Your games come straight from Lichess or Chess.com or a PGN file. The browser builds the graph and sends individual positions and the search depth to the server for analysis. The controls at the top right pause new requests or change how many positions the page submits at once. Evaluations are cached in your browser. Reloading clears the imported games.</p>
     <h3>Credits</h3>
     <ul>
-      <li>${link('https://github.com/nmrugg/stockfish.js', 'Stockfish.js')}, ${link('https://stockfishchess.org', 'Stockfish')} 19 with a small network, in WebAssembly<span>${link('vendor/stockfish.LICENSE.txt', 'GPL 3.0')}. The source code is at ${link('https://github.com/nmrugg/stockfish.js', 'nmrugg/stockfish.js')}.</span></li>
+      <li>${link('https://github.com/g-ongenae/Stockfish/tree/master/rust', 'Stockfish Rust port')}<span>GPL 3.0 or later</span></li>
       <li>Games from the ${link('https://lichess.org/api', 'Lichess API')} and the ${link('https://www.chess.com/news/view/published-data-api', 'Chess.com published data API')}</li>
       <li>Opening names from ${link('https://github.com/lichess-org/chess-openings', 'lichess-org/chess-openings')}<span>CC0 1.0</span></li>
       <li>Chess pieces by ${link('https://commons.wikimedia.org/wiki/User:Cburnett', 'Colin M.L. Burnett')}<span>${link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}</span></li>

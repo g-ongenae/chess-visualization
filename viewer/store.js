@@ -2,13 +2,14 @@
 // The imported games are not stored: a reload starts empty. Every function fails quietly: without storage the page still works.
 
 let database = null
+const evalStore = 'stockfish-rust-evals'
 
 function open() {
   database ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('chess-visualization', 2)
+    const request = indexedDB.open('chess-visualization', 4)
     request.onupgradeneeded = () => {
       const db = request.result
-      if (!db.objectStoreNames.contains('evals')) db.createObjectStore('evals')
+      if (!db.objectStoreNames.contains(evalStore)) db.createObjectStore(evalStore)
       // Version 1 also kept the imported games.
       if (db.objectStoreNames.contains('sessions')) db.deleteObjectStore('sessions')
     }
@@ -23,7 +24,7 @@ export async function loadEvals() {
     const db = await open()
     return await new Promise((resolve, reject) => {
       const map = new Map()
-      const request = db.transaction('evals', 'readonly').objectStore('evals').openCursor()
+      const request = db.transaction(evalStore, 'readonly').objectStore(evalStore).openCursor()
       request.onsuccess = () => {
         const cursor = request.result
         if (!cursor) return resolve(map)
@@ -41,8 +42,8 @@ export async function saveEvals(entries) {
   try {
     const db = await open()
     await new Promise((resolve, reject) => {
-      const tx = db.transaction('evals', 'readwrite')
-      const store = tx.objectStore('evals')
+      const tx = db.transaction(evalStore, 'readwrite')
+      const store = tx.objectStore(evalStore)
       for (const [key, value] of entries) store.put(value, key)
       tx.oncomplete = resolve
       tx.onerror = () => reject(tx.error)

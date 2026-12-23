@@ -4,7 +4,7 @@
 
 See chess openings as a graph. Every position from the first moves of the games is a node and every move is an edge. Different move orders that reach the same position meet in one node.
 
-**[chess-visualization.joshuadam.com](https://chess-visualization.joshuadam.com)** shows 425,573 over-the-board games where both players are rated 2000 or higher. **[Your games](https://chess-visualization.joshuadam.com/games)** makes the same graph from your own Lichess or Chess.com games, and Stockfish judges your moves right in your browser.
+**[chess-visualization.joshuadam.com](https://chess-visualization.joshuadam.com)** shows 425,573 over-the-board games where both players are rated 2000 or higher. **Your games** makes the same graph from your own Lichess or Chess.com games. The Node.js server analyzes the positions with the [Rust engine from g-ongenae/Stockfish](https://github.com/g-ongenae/Stockfish/tree/master/rust).
 
 ## The website
 
@@ -24,7 +24,7 @@ Click **Your games** in the header to make the graph from your own games:
 
 - Enter your Lichess or Chess.com username, or drop a PGN file. Lichess sends your latest games at once. Chess.com keeps games per month, so the page reads the months newest first until it has enough games. When Chess.com asks to slow down (429), the page waits 2, 5 and 10 seconds and tries again. If the site still refuses, or blocks the request, the error offers to import the games read so far and opens the PGN file tab with the download help.
 - Every position from the first moves of your games is a node and every move is an edge. **Both**, the default, shows all your games in one graph. **White** and **Black** show only the games where you had that color. Only your own moves are judged; your opponents' moves stay gray.
-- Stockfish 19 (the small, single-threaded WebAssembly build) checks every position in Web Workers and colors your moves: best, good, inaccuracy, mistake or blunder. A move is judged by how much it lowers your chance to win, with the thresholds Lichess uses. The graph shows up at once and fills with color while Stockfish works. Each worker keeps one processor thread busy, so the page starts with a quarter of the threads. The box at the top right has a pause button and a slider from 1 to one thread fewer than the processor has; a change takes effect at once. **Hide positions reached once**, under that box, leaves the positions of a single game out of the drawing, which makes big graphs cleaner and faster to draw. The layout and the side panel do not change, and the line to the selected position is always drawn.
+- The browser sends the server each position as FEN and the requested depth. Stockfish evaluates the position so the page can color your moves as best, good, inaccuracy, mistake or blunder, using the Lichess win-chance thresholds. Colors appear as results come in. The controls at the top right pause new requests or change how many positions the page submits at once, starting with one. **Hide positions reached once** keeps big graphs easier to read and always shows the line to the selected position.
 - The board shows Stockfish's best move as a green arrow, and your inaccuracies, mistakes and blunders from that position as arrows in their colors. **Next moves** shows the judgement of each of your moves and the best move if you never played it. **Your moves** shows how your moves in the first moves of your games split into best, good, inaccuracy, mistake and blunder, and in how many games you made a mistake or a blunder. **Your most common mistakes** lists the mistakes you made most often; the ?!, ? and ?? buttons show or hide inaccuracies, mistakes and blunders. Point at one to see the position with both arrows; click it to go there.
 - The imported games are not stored, so a reload starts empty. The evaluations stay in the browser, in IndexedDB, so positions analyzed before come back at once.
 
@@ -55,9 +55,22 @@ npm run view
 2. Run `npm start`. It writes the graph to `output/graph.json`.
 3. Run `npm run view` and open `http://127.0.0.1:4174`.
 
+### Install the analysis engine
+
+Build the [Rust engine](https://github.com/g-ongenae/Stockfish/tree/master/rust) from the Stockfish checkout. Keep its NNUE network beside the executable. These commands use the network already installed in the Stockfish shared folder.
+
+```sh
+stockfish_checkout="$HOME/Documents/Stockfish"
+stockfish_bin="$HOME/.local/opt/stockfish-rust/bin"
+stockfish_shared=${STOCKFISH_SHARED:-"$HOME/.local/share/stockfish-fork"}
+RUSTFLAGS="-C target-cpu=native" cargo build --manifest-path "$stockfish_checkout/rust/Cargo.toml" --release --locked --bin stockfish
+install -Dm755 "$stockfish_checkout/rust/target/release/stockfish" "$stockfish_bin/stockfish"
+ln -s "$stockfish_shared/oracle/nn-18cd32e11a9c.nnue" "$stockfish_bin/nn-18cd32e11a9c.nnue"
+```
+
 ### Run the viewer as a systemd user service
 
-Run `npm ci` and generate `output/graph.json` as above. The unit assumes a checkout at `~/Documents/chess-visualization` and Node.js 24.21.0 installed through fnm. Edit the Node.js path and graph source attribution to match your setup.
+Run `npm ci`, generate `output/graph.json`, and install the Rust engine as above. The unit assumes a checkout at `~/Documents/chess-visualization` and Node.js 24.21.0 installed through fnm. Edit the paths and graph source attribution to match your setup.
 
 ```sh
 mkdir -p ~/.config/systemd/user
@@ -100,6 +113,8 @@ Every game is followed for `--plies` half-moves. The game count of a position is
 | --- | --- | --- |
 | `--output` | `output` | Folder with `graph.json`. |
 | `--port` | `4174` | Port of the web server. |
+| `--engine` | `~/.local/opt/stockfish-rust/bin/stockfish` | Path or command name of the Stockfish UCI executable. |
+| `--engine-workers` | Available CPU threads minus one, bounded to 1–4 | Maximum concurrent engine searches across all visitors. Supports 1–16 workers. |
 | `--source` | | Name of the source of the games, shown under About. |
 | `--source-url` | | Link for the source. |
 | `--source-note` | | One sentence about the games, shown under the source. |
@@ -110,17 +125,17 @@ npm run view -- --port 8080
 
 ## Static website
 
-`npm run export` writes the viewer, Your games, their libraries and the data to one folder of static files. Put that folder on any static host, such as Cloudflare Workers, GitHub Pages or Netlify. It needs no server code. [chess-visualization.joshuadam.com](https://chess-visualization.joshuadam.com) is made this way.
+`npm run export` writes the viewer, Your games, their libraries and the data to one folder of static files. Put that folder on a static host to browse the master graph or import a personal graph. Serve `npm run view` to enable Stockfish analysis for Your games.
 
 ```
 npm run export -- --out site --source "Lichess broadcasts" --source-url https://database.lichess.org/#broadcasts
 ```
 
-It takes the same `--output` and `--source` options as `npm run view`. The data file of 5,000 positions is about 2 MB, or about 400 KB compressed. The export also writes `data/openings.json` (the opening names for Your games) and the Stockfish engine, `vendor/stockfish.js` and `vendor/stockfish.wasm` (1.8 MB).
+It takes the same `--output` and `--source` options as `npm run view`. The data file of 5,000 positions is about 2 MB, or about 400 KB compressed. The export also writes `data/openings.json` with the opening names for Your games.
 
 ## License
 
-MIT. Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0). The chess pieces in `viewer/pieces` are by [Colin M.L. Burnett](https://commons.wikimedia.org/wiki/User:Cburnett) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). The viewer uses [chess.js](https://github.com/jhlywa/chess.js) (BSD 2-Clause) and [d3-force](https://d3js.org/d3-force) (ISC). Your games uses [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL 3.0), which runs as a separate program in a Web Worker. `npm run export` copies their licenses next to them.
+MIT. Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0). The chess pieces in `viewer/pieces` are by [Colin M.L. Burnett](https://commons.wikimedia.org/wiki/User:Cburnett) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). The viewer uses [chess.js](https://github.com/jhlywa/chess.js) (BSD 2-Clause) and [d3-force](https://d3js.org/d3-force) (ISC). `npm run export` copies their licenses next to them. The server runs the [Stockfish Rust port](https://github.com/g-ongenae/Stockfish/tree/master/rust) (GPL 3.0 or later) as a separate program.
 
 This is an independent project. It is not affiliated with or endorsed by Lichess or Chess.com. Your games reads games through their public APIs.
 
