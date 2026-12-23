@@ -22,11 +22,24 @@ See chess openings as a graph. Every position from the first moves of the games 
 
 Click **Your games** in the header to make the graph from your own games:
 
-- Enter your Lichess or Chess.com username, or drop a PGN file. Lichess sends your latest games at once. Chess.com keeps games per month, so the page reads the months newest first until it has enough games. When Chess.com asks to slow down (429), the page waits 2, 5 and 10 seconds and tries again. If the site still refuses, or blocks the request, the error offers to import the games read so far and opens the PGN file tab with the download help.
+- The **Chess.com** tab loads the saved archive for **gongenae**. **Download full PGN** exports all available PGN records with their full move lists. The move limit in the dialog applies to the opening graph and Stockfish analysis. You can also import from Lichess or a PGN file.
 - Every position from the first moves of your games is a node and every move is an edge. **Both**, the default, shows all your games in one graph. **White** and **Black** show only the games where you had that color. Only your own moves are judged; your opponents' moves stay gray.
 - The browser sends the server each position as FEN and the requested depth. Stockfish evaluates the position so the page can color your moves as best, good, inaccuracy, mistake or blunder, using the Lichess win-chance thresholds. Colors appear as results come in. The controls at the top right pause new requests or change how many positions the page submits at once, starting with one. **Hide positions reached once** keeps big graphs easier to read and always shows the line to the selected position.
 - The board shows Stockfish's best move as a green arrow, and your inaccuracies, mistakes and blunders from that position as arrows in their colors. **Next moves** shows the judgement of each of your moves and the best move if you never played it. **Your moves** shows how your moves in the first moves of your games split into best, good, inaccuracy, mistake and blunder, and in how many games you made a mistake or a blunder. **Your most common mistakes** lists the mistakes you made most often; the ?!, ? and ?? buttons show or hide inaccuracies, mistakes and blunders. Point at one to see the position with both arrows; click it to go there.
-- The imported games are not stored, so a reload starts empty. The evaluations stay in the browser, in IndexedDB, so positions analyzed before come back at once.
+- The server keeps the Chess.com archive between visits. Lichess and file imports live in the current page. Evaluations are cached in the browser in IndexedDB.
+
+### Chess.com archive sync
+
+The user systemd timer runs daily at noon in Europe/Paris. Install both units alongside the viewer service and start the first backfill with:
+
+```sh
+install -m 644 chess-visualization-sync.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now chess-visualization-sync.timer
+systemctl --user start --no-block chess-visualization-sync.service
+```
+
+The sync writes Chess.com's complete monthly game records to `input/chesscom/gongenae/`, including game records for which Chess.com supplies no PGN. It requests archives serially, waits at least one second between requests, and backs off on throttling. Finished months are saved individually, so rerunning the service resumes an interrupted backfill. Daily runs refresh the current and previous months and fetch any missing months. Follow progress with `journalctl --user -u chess-visualization-sync.service -f`.
 
 ### Options in the address
 

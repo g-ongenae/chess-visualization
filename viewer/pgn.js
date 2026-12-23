@@ -2,7 +2,6 @@ import { startFen } from './ui.js'
 
 const tagLine = /^\[(\w+)\s+"(.*)"\]$/
 const endings = new Set(['1-0', '0-1', '1/2-1/2', '½-½', '*'])
-const keep = 40
 
 // Splits PGN text into games: { tags, moves }, with the moves of the main line in SAN.
 export function parsePgn(text) {
@@ -121,7 +120,7 @@ export function gamesOf(parsed, names, source) {
       date: /^\d{4}-\d\d-\d\d$/.test(date) ? date : '',
       time,
       speed: speedOf(tags),
-      moves: moves.slice(0, keep)
+      moves
     })
   }
   return { games, skipped }

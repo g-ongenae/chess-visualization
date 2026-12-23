@@ -1,0 +1,10 @@
+[Unit]
+Description=Archive gongenae's Chess.com games
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Documents/chess-visualization
+ExecStart=%h/.local/share/fnm/node-versions/v24.21.0/installation/bin/node src/chesscom.js
+NoNewPrivileges=yes

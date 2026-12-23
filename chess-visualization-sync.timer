@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync Chess.com games daily at noon
+
+[Timer]
+OnCalendar=*-*-* 12:00:00 Europe/Paris
+Persistent=true
+
+[Install]
+WantedBy=timers.target

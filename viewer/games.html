@@ -177,12 +177,12 @@
     </header>
     <div class="box-body form">
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="lichess" aria-selected="true">Lichess</button>
-        <button type="button" role="tab" data-tab="chesscom" aria-selected="false">Chess.com</button>
+        <button type="button" role="tab" data-tab="lichess" aria-selected="false">Lichess</button>
+        <button type="button" role="tab" data-tab="chesscom" aria-selected="true">Chess.com</button>
         <button type="button" role="tab" data-tab="file" aria-selected="false">PGN file</button>
       </div>
 
-      <div class="tab-panel" data-panel="online">
+      <div class="tab-panel" data-panel="online" hidden>
         <label class="field">
           <span>Username</span>
           <input id="username" type="text" autocomplete="off" spellcheck="false" placeholder="Your username">
@@ -205,7 +205,13 @@
             <div class="chips" id="speeds"></div>
           </fieldset>
         </div>
-        <p class="note" id="online-note"></p>
+        <p class="note">Reads your latest games from the Lichess API.</p>
+      </div>
+
+      <div class="tab-panel" data-panel="chesscom">
+        <p>Chess.com archive for <b>gongenae</b></p>
+        <p class="note">Syncs daily at noon, Paris time. The PGN download includes every available move. The analysis settings below apply to the opening graph.</p>
+        <a href="/api/chesscom/games.pgn?download">Download full PGN</a>
       </div>
 
       <div class="tab-panel" data-panel="file" hidden>
@@ -237,7 +243,7 @@
         <legend>Analysis</legend>
         <div class="field-row">
           <label class="field">
-            <span>Moves per game</span>
+            <span>Moves to analyze per game</span>
             <select id="plies">
               <option value="12">First 6 moves</option>
               <option value="16">First 8 moves</option>
