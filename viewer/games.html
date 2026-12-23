@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Your games · Chess openings</title>
-<meta name="description" content="Turn your own Lichess or Chess.com games into a graph of your openings. Stockfish judges every move in your browser.">
+<meta name="description" content="Turn your own Lichess or Chess.com games into a graph of your openings with server-side Stockfish analysis.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f2328'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff'/%3E%3Ccircle cx='3.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='4' r='1.2' fill='%23fff'/%3E%3Ccircle cx='8' cy='13' r='1.2' fill='%23fff'/%3E%3C/svg%3E">
 <script>
   (() => {
@@ -79,8 +79,8 @@
           </button>
         </div>
         <span class="meter"><span id="progress-bar"></span></span>
-        <label class="threads" title="How many processor threads Stockfish may use">
-          <input type="range" id="threads" min="1" max="1" step="1" aria-label="Stockfish threads">
+        <label class="threads" title="How many positions this page can send to the server at once">
+          <input type="range" id="threads" min="1" max="1" step="1" aria-label="Concurrent analysis requests">
           <span id="threads-text"></span>
         </label>
       </div>
@@ -91,7 +91,7 @@
     <div class="tooltip" id="tooltip" hidden></div>
     <div class="empty-state" id="empty">
       <h2 id="empty-title">See your openings as a graph</h2>
-      <p id="empty-text">Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. Stockfish judges your moves, right in your browser.</p>
+      <p id="empty-text">Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. The server analyzes your moves with Stockfish.</p>
       <button class="btn btn-primary" id="empty-action" type="button">Import games</button>
     </div>
   </section>
