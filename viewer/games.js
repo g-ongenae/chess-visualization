@@ -1,7 +1,22 @@
 import { Chess } from 'chess.js'
 import { createGraph } from './graph.js'
 import { createBoard } from './board.js'
-import { $, number, percent, keyOf, escape, link, label, lineText, moveRows, setupTheme, setupDialog, placeTooltip, setupSearch, onKeys } from './ui.js'
+import {
+  $,
+  number,
+  percent,
+  keyOf,
+  escape,
+  link,
+  label,
+  lineText,
+  moveRows,
+  setupTheme,
+  setupDialog,
+  placeTooltip,
+  setupSearch,
+  onKeys
+} from './ui.js'
 import { parsePgn, players, gamesOf, mergeGames } from './pgn.js'
 import { speeds, fetchLichess } from './sources.js'
 import { analyzePosition, serverWorkers, judge, qualities, severity, formatScore } from './engine.js'
@@ -31,7 +46,9 @@ const firstGames = 6
 const params = new URLSearchParams(location.search)
 setupTheme($('theme'), params)
 const [openings, evals, workers] = await Promise.all([
-  fetch('data/openings.json').then(response => (response.ok ? response.json() : {})).catch(() => ({})),
+  fetch('data/openings.json')
+    .then(response => (response.ok ? response.json() : {}))
+    .catch(() => ({})),
   store.loadEvals(),
   serverWorkers()
 ])
@@ -39,8 +56,36 @@ const [openings, evals, workers] = await Promise.all([
 const chess = new Chess()
 const board = createBoard($('board'), { onMove: move => play(move) })
 const preview = { board: createBoard($('preview-board'), { onMove: () => {} }), edge: null }
-const state = { session: null, trees: null, side: 'white', tree: null, graph: null, moves: [], node: null, path: [], opening: null, lineEdges: [], allMistakes: false, mistakes: [], shown: new Set(Object.keys(plural)), hideOnce: false }
-const analysis = { controller: null, queue: [], running: 0, total: 0, done: 0, generation: 0, depth: defaults.depth, failed: null, unsaved: new Map(), saveTimer: 0, threads: 1, paused: false }
+const state = {
+  session: null,
+  trees: null,
+  side: 'white',
+  tree: null,
+  graph: null,
+  moves: [],
+  node: null,
+  path: [],
+  opening: null,
+  lineEdges: [],
+  allMistakes: false,
+  mistakes: [],
+  shown: new Set(Object.keys(plural)),
+  hideOnce: false
+}
+const analysis = {
+  controller: null,
+  queue: [],
+  running: 0,
+  total: 0,
+  done: 0,
+  generation: 0,
+  depth: defaults.depth,
+  failed: null,
+  unsaved: new Map(),
+  saveTimer: 0,
+  threads: 1,
+  paused: false
+}
 const importer = { tab: 'chesscom', controller: null, files: [] }
 let liveTimer = 0
 
@@ -63,21 +108,35 @@ $('line').addEventListener('click', event => {
 })
 for (const button of document.querySelectorAll('[data-side]')) {
   button.addEventListener('click', () => {
-    if (state.trees && button.dataset.side !== state.side) showSide(button.dataset.side, knownMoves(state.trees[button.dataset.side], state.moves))
+    if (state.trees && button.dataset.side !== state.side)
+      showSide(button.dataset.side, knownMoves(state.trees[button.dataset.side], state.moves))
   })
 }
-setupList('next', row => (row.dataset.best ? null : state.node?.out[row.dataset.index]?.target), row => {
-  if (row.dataset.best) play({ from: row.dataset.best.slice(0, 2), to: row.dataset.best.slice(2, 4), promotion: row.dataset.best[4] })
-  else play(state.node.out[row.dataset.index].san)
-})
-setupList('previous', row => state.node?.in[row.dataset.index]?.source, row => goTo(state.node.in[row.dataset.index].source.line))
-setupList('mistakes', row => state.mistakes[row.dataset.index]?.target, row => {
-  const edge = state.mistakes[row.dataset.index]
-  hidePreview()
-  // In Both, look at a mistake from the side that made it.
-  if (state.side === 'both') board.orient(edge.source.turn)
-  goTo(edge.source.line)
-})
+setupList(
+  'next',
+  row => (row.dataset.best ? null : state.node?.out[row.dataset.index]?.target),
+  row => {
+    if (row.dataset.best)
+      play({ from: row.dataset.best.slice(0, 2), to: row.dataset.best.slice(2, 4), promotion: row.dataset.best[4] })
+    else play(state.node.out[row.dataset.index].san)
+  }
+)
+setupList(
+  'previous',
+  row => state.node?.in[row.dataset.index]?.source,
+  row => goTo(state.node.in[row.dataset.index].source.line)
+)
+setupList(
+  'mistakes',
+  row => state.mistakes[row.dataset.index]?.target,
+  row => {
+    const edge = state.mistakes[row.dataset.index]
+    hidePreview()
+    // In Both, look at a mistake from the side that made it.
+    if (state.side === 'both') board.orient(edge.source.turn)
+    goTo(edge.source.line)
+  }
+)
 $('mistakes').addEventListener('pointerover', event => {
   const row = event.target.closest('li[data-index]')
   if (row && event.pointerType !== 'touch') showPreview(state.mistakes[row.dataset.index], row)
@@ -124,11 +183,14 @@ openImport()
 function start(session, { side = null, moves = [] } = {}) {
   state.session = session
   const { plies } = session.settings
-  state.trees = Object.fromEntries(sides.map(side => [side, buildRepertoire(session.games, { color: colorOf[side], plies, openings })]))
+  state.trees = Object.fromEntries(
+    sides.map(side => [side, buildRepertoire(session.games, { color: colorOf[side], plies, openings })])
+  )
   document.body.classList.remove('no-games')
   for (const side of sides) $(`count-${side}`).textContent = number(state.trees[side].games.length)
   const names = [...new Set(session.games.map(game => game.player))]
-  $('summary').textContent = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` and ${names.length - 2} more` : ''} · ${number(session.games.length)} ${session.games.length === 1 ? 'game' : 'games'}`
+  $('summary').textContent =
+    `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` and ${names.length - 2} more` : ''} · ${number(session.games.length)} ${session.games.length === 1 ? 'game' : 'games'}`
   analyze()
   showSide(side && state.trees[side].games.length ? side : 'both', moves)
 }
@@ -137,7 +199,8 @@ function showSide(side, moves = []) {
   state.side = side
   state.tree = state.trees[side]
   state.allMistakes = false
-  for (const button of document.querySelectorAll('[data-side]')) button.setAttribute('aria-pressed', String(button.dataset.side === side))
+  for (const button of document.querySelectorAll('[data-side]'))
+    button.setAttribute('aria-pressed', String(button.dataset.side === side))
   state.graph?.destroy()
   state.graph = null
   $('tooltip').hidden = true
@@ -162,7 +225,8 @@ function showSide(side, moves = []) {
       visible: visibleTest()
     })
     const once = tree.nodes.filter(node => node.games === 1).length
-    $('hide-once-label').title = `Hides ${number(once)} of ${number(tree.nodes.length)} positions in the graph. The side panel still shows them.`
+    $('hide-once-label').title =
+      `Hides ${number(once)} of ${number(tree.nodes.length)} positions in the graph. The side panel still shows them.`
   } else {
     showEmpty('side')
   }
@@ -177,7 +241,8 @@ function showEmpty(kind) {
   delete action.dataset.side
   if (kind === 'start') {
     $('empty-title').textContent = 'See your openings as a graph'
-    $('empty-text').textContent = 'Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. The server analyzes your moves with Stockfish.'
+    $('empty-text').textContent =
+      'Import your games from Lichess, Chess.com or a PGN file. Every position you reached becomes a node and every move an edge. The server analyzes your moves with Stockfish.'
     action.textContent = 'Import games'
   } else if (kind === 'side') {
     $('empty-title').textContent = `No games as ${titles[state.side]}`
@@ -237,7 +302,7 @@ function nodeGroup(node) {
 }
 
 function edgeGroup(edge) {
-  return edge.mine ? judged(edge)?.quality ?? 'pending' : null
+  return edge.mine ? (judged(edge)?.quality ?? 'pending') : null
 }
 
 // Stockfish
@@ -256,7 +321,14 @@ function analyze() {
         job.games += node.games
         job.colors.add(tree.color)
       } else {
-        positions.set(node.key, { key: node.key, fen: node.fen, games: node.games, ply: node.depth, colors: new Set([tree.color]), generation })
+        positions.set(node.key, {
+          key: node.key,
+          fen: node.fen,
+          games: node.games,
+          ply: node.depth,
+          colors: new Set([tree.color]),
+          generation
+        })
       }
     }
   }
@@ -273,7 +345,9 @@ function isDone(key) {
 // The positions of the side on screen first, then the most played, then the earliest.
 function sortQueue() {
   const color = colorOf[state.side]
-  analysis.queue.sort((a, b) => (color ? b.colors.has(color) - a.colors.has(color) : 0) || b.games - a.games || a.ply - b.ply)
+  analysis.queue.sort(
+    (a, b) => (color ? b.colors.has(color) - a.colors.has(color) : 0) || b.games - a.games || a.ply - b.ply
+  )
 }
 
 // Moves the positions around the selected one to the front of the queue.
@@ -284,7 +358,15 @@ function prioritize(keys, fen) {
   for (const job of analysis.queue) (wanted.has(job.key) ? front : rest).push(job)
   analysis.queue = [...front, ...rest]
   if (fen && !isDone(keyOf(fen)) && !front.length) {
-    analysis.queue.unshift({ key: keyOf(fen), fen, games: 0, ply: 0, colors: new Set(), generation: analysis.generation, extra: true })
+    analysis.queue.unshift({
+      key: keyOf(fen),
+      fen,
+      games: 0,
+      ply: 0,
+      colors: new Set(),
+      generation: analysis.generation,
+      extra: true
+    })
   }
   pump()
 }
@@ -301,18 +383,21 @@ function pump() {
     }
     analysis.running++
     analyzePosition(job.fen, analysis.depth, analysis.controller.signal)
-      .then(result => {
-        if (job.generation !== analysis.generation || analysis.failed) return
-        if (!result) {
-          analysis.queue.push(job)
-          sortQueue()
-          return
+      .then(
+        result => {
+          if (job.generation !== analysis.generation || analysis.failed) return
+          if (!result) {
+            analysis.queue.push(job)
+            sortQueue()
+            return
+          }
+          setEval(job.key, result)
+          if (counts) analysis.done++
+        },
+        error => {
+          if (job.generation === analysis.generation && !analysis.failed) fail(error)
         }
-        setEval(job.key, result)
-        if (counts) analysis.done++
-      }, error => {
-        if (job.generation === analysis.generation && !analysis.failed) fail(error)
-      })
+      )
       .finally(() => {
         analysis.running--
         pump()
@@ -371,9 +456,10 @@ function renderProgress() {
   }
   box.hidden = false
   const done = Math.min(analysis.done, analysis.total)
-  $('progress-text').textContent = done < analysis.total
-    ? `${analysis.paused ? 'Paused' : 'Stockfish'} · ${number(done)} of ${number(analysis.total)} positions`
-    : `${number(analysis.total)} positions analyzed · depth ${analysis.depth}`
+  $('progress-text').textContent =
+    done < analysis.total
+      ? `${analysis.paused ? 'Paused' : 'Stockfish'} · ${number(done)} of ${number(analysis.total)} positions`
+      : `${number(analysis.total)} positions analyzed · depth ${analysis.depth}`
   $('progress-bar').style.width = `${(done / analysis.total) * 100}%`
   box.classList.toggle('done', done >= analysis.total)
 }
@@ -403,7 +489,9 @@ function setupThreads() {
 
 function renderThreads() {
   const threads = Number($('threads').value)
-  $('threads-text').textContent = workers ? `${threads} of ${workers} server ${workers === 1 ? 'worker' : 'workers'}` : 'Server analysis unavailable'
+  $('threads-text').textContent = workers
+    ? `${threads} of ${workers} server ${workers === 1 ? 'worker' : 'workers'}`
+    : 'Server analysis unavailable'
 }
 
 // Moving around
@@ -450,7 +538,7 @@ function update(moves) {
     replay.move(san)
     const key = keyOf(replay.fen())
     const node = tree.byKey.get(key)
-    lineEdges.push(previous && node ? previous.out.find(edge => edge.target === node) ?? null : null)
+    lineEdges.push(previous && node ? (previous.out.find(edge => edge.target === node) ?? null) : null)
     if (node) path.push(node)
     previous = node
     if (openings[key]) opening = openings[key]
@@ -515,7 +603,8 @@ function arrow(uci, kind) {
 function renderEval() {
   const evaluation = evals.get(keyOf(chess.fen()))
   if (!evaluation) {
-    $('eval').innerHTML = `<span class="note">${analysis.failed ? 'Server analysis is unavailable.' : 'Waiting for Stockfish…'}</span>`
+    $('eval').innerHTML =
+      `<span class="note">${analysis.failed ? 'Server analysis is unavailable.' : 'Waiting for Stockfish…'}</span>`
     return
   }
   const best = evaluation.best ? sanOf(chess.fen(), evaluation.best) : ''
@@ -529,7 +618,9 @@ function renderLine() {
     const judgement = edge?.mine ? judged(edge) : null
     return judgement && severity[judgement.quality] ? `q-${judgement.quality}` : ''
   })
-  $('line').innerHTML = moveRows(state.moves, state.moves.length - 1, classes) || '<li class="empty">Make a move on the board or click a position in the graph.</li>'
+  $('line').innerHTML =
+    moveRows(state.moves, state.moves.length - 1, classes) ||
+    '<li class="empty">Make a move on the board or click a position in the graph.</li>'
 }
 
 function renderNext(node) {
@@ -538,7 +629,13 @@ function renderNext(node) {
   // In Both a position can be your move in some games and your opponent's in others.
   const yours = node?.yours ?? 0
   const suggest = yours > 0 && evaluation?.best && !list.some(edge => edge.uci === evaluation.best)
-  $('next-caption').textContent = list.length ? (yours === node.games ? 'your moves' : yours ? 'yours and your opponents’' : 'your opponents’ moves') : ''
+  $('next-caption').textContent = list.length
+    ? yours === node.games
+      ? 'your moves'
+      : yours
+        ? 'yours and your opponents’'
+        : 'your opponents’ moves'
+    : ''
   const rows = list.map((edge, i) => {
     const judgement = edge.mine ? judged(edge) : null
     const tag = !edge.mine
@@ -546,7 +643,8 @@ function renderNext(node) {
       : judgement
         ? `<span class="tag q-${judgement.quality}">${qualities[judgement.quality]}</span>`
         : '<span class="tag pending">Waiting</span>'
-    const shared = edge.mine && edge.mine < edge.games ? `you played it in ${number(edge.mine)} of ${number(edge.games)} games` : ''
+    const shared =
+      edge.mine && edge.mine < edge.games ? `you played it in ${number(edge.mine)} of ${number(edge.games)} games` : ''
     const title = [judgement ? describe(edge, judgement) : edge.target.opening, shared].filter(Boolean).join(' · ')
     return `<li data-index="${i}" title="${escape(title)}">
         <span class="move">${escape(label(state.moves.length + 1, edge.san))}</span>
@@ -564,7 +662,9 @@ function renderNext(node) {
         <span class="count"></span>
       </li>`)
   }
-  $('next').innerHTML = rows.join('') || `<li class="empty">${node ? 'Your games stop here, or go deeper than the moves per game you chose.' : 'Go back to a position in your games to see its moves.'}</li>`
+  $('next').innerHTML =
+    rows.join('') ||
+    `<li class="empty">${node ? 'Your games stop here, or go deeper than the moves per game you chose.' : 'Go back to a position in your games to see its moves.'}</li>`
 }
 
 function describe(edge, judgement) {
@@ -601,17 +701,28 @@ function renderStats() {
   const games = state.tree.paths.length
   $('stats-caption').textContent = `first ${state.session.settings.plies / 2} moves`
   if (!total) {
-    $('stats-body').innerHTML = `<p class="note">${analysis.failed ? 'Stockfish is not available, so your moves are not judged.' : 'Stockfish is still checking your moves…'}</p>`
+    $('stats-body').innerHTML =
+      `<p class="note">${analysis.failed ? 'Stockfish is not available, so your moves are not judged.' : 'Stockfish is still checking your moves…'}</p>`
     return
   }
   const side = state.side === 'both' ? '' : ` as ${titles[state.side]}`
-  $('stats-body').innerHTML = `<div class="bar">${Object.entries(qualities).map(([quality, name]) =>
-      `<span style="width: ${(counts[quality] / total) * 100}%; background: var(--q-${quality})" title="${name} · ${number(counts[quality])} ${counts[quality] === 1 ? 'move' : 'moves'}"></span>`).join('')}</div>
-    <ul class="facts stats">${Object.entries(qualities).map(([quality, name]) =>
-      `<li title="${number(counts[quality])} of ${number(total)} moves"><i style="background: var(--q-${quality})"></i>${name} <b>${percent(counts[quality], total)}</b></li>`).join('')}</ul>
-    <p class="note stats-note">${waiting
-      ? `Stockfish has judged ${number(total)} of ${number(total + waiting)} of your moves so far.`
-      : `A blunder in the opening of <b>${percent(withBlunder, games)}</b> of your games${side}, a mistake or worse in <b>${percent(withMistake, games)}</b>.`}</p>`
+  $('stats-body').innerHTML = `<div class="bar">${Object.entries(qualities)
+    .map(
+      ([quality, name]) =>
+        `<span style="width: ${(counts[quality] / total) * 100}%; background: var(--q-${quality})" title="${name} · ${number(counts[quality])} ${counts[quality] === 1 ? 'move' : 'moves'}"></span>`
+    )
+    .join('')}</div>
+    <ul class="facts stats">${Object.entries(qualities)
+      .map(
+        ([quality, name]) =>
+          `<li title="${number(counts[quality])} of ${number(total)} moves"><i style="background: var(--q-${quality})"></i>${name} <b>${percent(counts[quality], total)}</b></li>`
+      )
+      .join('')}</ul>
+    <p class="note stats-note">${
+      waiting
+        ? `Stockfish has judged ${number(total)} of ${number(total + waiting)} of your moves so far.`
+        : `A blunder in the opening of <b>${percent(withBlunder, games)}</b> of your games${side}, a mistake or worse in <b>${percent(withMistake, games)}</b>.`
+    }</p>`
 }
 
 function renderMistakes() {
@@ -621,7 +732,10 @@ function renderMistakes() {
   const all = mine.filter(edge => severity[edge.judged?.quality] > 0)
   state.mistakes = all
     .filter(edge => state.shown.has(edge.judged.quality))
-    .sort((a, b) => b.mine - a.mine || severity[b.judged.quality] - severity[a.judged.quality] || b.judged.drop - a.judged.drop)
+    .sort(
+      (a, b) =>
+        b.mine - a.mine || severity[b.judged.quality] - severity[a.judged.quality] || b.judged.drop - a.judged.drop
+    )
   const list = state.allMistakes ? state.mistakes : state.mistakes.slice(0, firstMistakes)
   for (const button of document.querySelectorAll('[data-quality]')) {
     const quality = button.dataset.quality
@@ -629,7 +743,9 @@ function renderMistakes() {
     button.setAttribute('aria-pressed', String(state.shown.has(quality)))
     button.title = `${name}: ${number(all.filter(edge => edge.judged.quality === quality).length)}`
   }
-  const shown = Object.keys(plural).filter(quality => state.shown.has(quality)).map(quality => plural[quality])
+  const shown = Object.keys(plural)
+    .filter(quality => state.shown.has(quality))
+    .map(quality => plural[quality])
   const none = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} or ${shown.at(-1)}` : shown[0]
   const empty = analysis.failed
     ? 'Stockfish is not available, so your moves are not judged.'
@@ -639,16 +755,18 @@ function renderMistakes() {
         ? 'Turn on ?!, ? or ?? above to list your moves.'
         : `No ${none} in your first ${state.session.settings.plies / 2} moves${state.side === 'both' ? '' : ` as ${titles[state.side]}`}.`
   $('mistakes').innerHTML = list.length
-    ? list.map((edge, i) => {
-        const { quality, pawns } = edge.judged
-        const best = evals.get(edge.source.key)?.best
-        return `<li data-index="${i}" title="${escape(describe(edge, edge.judged))}">
+    ? list
+        .map((edge, i) => {
+          const { quality, pawns } = edge.judged
+          const best = evals.get(edge.source.key)?.best
+          return `<li data-index="${i}" title="${escape(describe(edge, edge.judged))}">
           <span class="move"><i class="dot q-${quality}"></i>${escape(label(edge.source.depth + 1, edge.san))}</span>
           <span class="from">after ${escape(edge.source.depth ? lineText(edge.source.line) : 'the start')}</span>
           <span class="count">${number(edge.mine)} ${edge.mine === 1 ? 'game' : 'games'}</span>
           <span class="detail"><span class="q-text q-${quality}">${qualities[quality]}</span> · −${pawns.toFixed(1)}${best ? ` · best ${escape(label(edge.source.depth + 1, sanOf(edge.source.fen, best)))}` : ''}</span>
         </li>`
-      }).join('')
+        })
+        .join('')
     : `<li class="empty">${empty}</li>`
   $('mistakes-foot').hidden = state.mistakes.length <= firstMistakes
   $('mistakes-more').textContent = state.allMistakes ? 'Show fewer' : `Show all ${number(state.mistakes.length)}`
@@ -667,7 +785,8 @@ function showPreview(edge, row) {
     const last = source.via ? arrow(source.via.uci) : null
     preview.board.orient(source.turn)
     preview.board.set(new Chess(source.fen), last, list)
-    $('preview-text').innerHTML = `<p><b>${escape(label(source.depth + 1, edge.san))}</b> after ${escape(source.depth ? lineText(source.line) : 'the start')}</p>
+    $('preview-text').innerHTML =
+      `<p><b>${escape(label(source.depth + 1, edge.san))}</b> after ${escape(source.depth ? lineText(source.line) : 'the start')}</p>
       <p><span class="q-text q-${judgement.quality}">${escape(describe(edge, judgement))}</span></p>`
   }
   box.hidden = false
@@ -711,9 +830,12 @@ function renderResults(node) {
     const inner = `<span class="result r-${game.outcome ?? 'none'}">${words[game.outcome] ?? '–'}</span>
       <span class="opponent">vs ${escape(name)}</span>
       <span class="count">${escape(when)}</span>`
-    return game.url ? `<li><a href="${escape(game.url)}" target="_blank" rel="noopener" title="Open the game">${inner}</a></li>` : `<li><div class="game">${inner}</div></li>`
+    return game.url
+      ? `<li><a href="${escape(game.url)}" target="_blank" rel="noopener" title="Open the game">${inner}</a></li>`
+      : `<li><div class="game">${inner}</div></li>`
   })
-  if (node.list.length > firstGames) rows.push(`<li class="empty">and ${number(node.list.length - firstGames)} more</li>`)
+  if (node.list.length > firstGames)
+    rows.push(`<li class="empty">and ${number(node.list.length - firstGames)} more</li>`)
   $('game-list').innerHTML = rows.join('')
 }
 
@@ -726,11 +848,15 @@ function renderPrevious(node) {
   const list = node?.in ?? []
   $('previous-caption').textContent = list.length > 1 ? `${list.length} move orders` : ''
   $('previous').innerHTML = list.length
-    ? list.map((edge, i) => `<li data-index="${i}" title="${escape(edge.source.line.join(' '))}">
+    ? list
+        .map(
+          (edge, i) => `<li data-index="${i}" title="${escape(edge.source.line.join(' '))}">
         <span class="move">${escape(label(edge.source.depth + 1, edge.san))}</span>
         <span class="from">after ${escape(edge.source.depth ? lineText(edge.source.line) : 'the start')}</span>
         <span class="count">${number(edge.games)}</span>
-      </li>`).join('')
+      </li>`
+        )
+        .join('')
     : `<li class="empty">${node?.depth === 0 ? 'This is the starting position.' : 'No earlier position in your games leads here.'}</li>`
 }
 
@@ -742,7 +868,7 @@ function setupList(id, target, choose) {
   })
   list.addEventListener('pointerover', event => {
     const row = event.target.closest('li[data-index], li[data-best]')
-    state.graph?.highlight(row ? target(row) ?? null : null)
+    state.graph?.highlight(row ? (target(row) ?? null) : null)
   })
   list.addEventListener('pointerleave', () => state.graph?.highlight(null))
 }
@@ -772,7 +898,9 @@ function sanOf(fen, uci) {
 
 function renderLegend() {
   $('legend').innerHTML = [
-    ...Object.entries(qualities).map(([quality, name]) => `<li><span class="dot" style="background: var(--q-${quality})"></span>${name}</li>`),
+    ...Object.entries(qualities).map(
+      ([quality, name]) => `<li><span class="dot" style="background: var(--q-${quality})"></span>${name}</li>`
+    ),
     '<li><span class="dot" style="background: var(--q-other)"></span>Opponent’s move</li>',
     '<li class="waiting"><span class="dot" style="background: var(--q-pending)"></span>Not analyzed yet</li>'
   ].join('')
@@ -783,7 +911,8 @@ function renderLegend() {
 function setupImport() {
   setupDialog($('import'), null, $('import-close'))
   $('import-open').addEventListener('click', openImport)
-  for (const tab of document.querySelectorAll('[data-tab]')) tab.addEventListener('click', () => setTab(tab.dataset.tab))
+  for (const tab of document.querySelectorAll('[data-tab]'))
+    tab.addEventListener('click', () => setTab(tab.dataset.tab))
   $('import-form').addEventListener('submit', event => {
     event.preventDefault()
     runImport()
@@ -805,7 +934,10 @@ function setupImport() {
     drop.classList.remove('over')
     readFiles(event.dataTransfer.files)
   })
-  for (const id of ['username', 'player']) $(id).addEventListener('input', () => { $(id).dataset.auto = 'false' })
+  for (const id of ['username', 'player'])
+    $(id).addEventListener('input', () => {
+      $(id).dataset.auto = 'false'
+    })
   let pasteTimer = 0
   $('paste').addEventListener('input', () => {
     clearTimeout(pasteTimer)
@@ -836,13 +968,17 @@ function prepareImport() {
 
 function setTab(tab) {
   importer.tab = tab
-  for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-selected', String(button.dataset.tab === tab))
+  for (const button of document.querySelectorAll('[data-tab]'))
+    button.setAttribute('aria-selected', String(button.dataset.tab === tab))
   document.querySelector('[data-panel="online"]').hidden = tab !== 'lichess'
   document.querySelector('[data-panel="file"]').hidden = tab !== 'file'
   document.querySelector('[data-panel="chesscom"]').hidden = tab !== 'chesscom'
   if (tab === 'lichess') {
     $('speeds').innerHTML = Object.entries(speeds[tab])
-      .map(([value, name]) => `<label class="chip"><input type="checkbox" value="${value}" checked><span>${name}</span></label>`)
+      .map(
+        ([value, name]) =>
+          `<label class="chip"><input type="checkbox" value="${value}" checked><span>${name}</span></label>`
+      )
       .join('')
     const last = state.session?.games.find(game => game.source === tab)?.player
     if (last && (!$('username').value || $('username').dataset.auto === 'true')) {
@@ -862,7 +998,10 @@ function detectPlayer() {
   const text = [...importer.files.map(file => file.text), $('paste').value].join('\n\n')
   const parsed = text.trim() ? parsePgn(text) : []
   const names = players(parsed)
-  $('player-list').innerHTML = names.slice(0, 8).map(entry => `<option value="${escape(entry.name)}">${entry.games} games</option>`).join('')
+  $('player-list').innerHTML = names
+    .slice(0, 8)
+    .map(entry => `<option value="${escape(entry.name)}">${entry.games} games</option>`)
+    .join('')
   if (names.length && (!$('player').value || $('player').dataset.auto === 'true')) {
     $('player').value = names[0].name
     $('player').dataset.auto = 'true'
@@ -906,12 +1045,18 @@ async function runImport() {
     const parsed = parsePgn(text)
     const { games } = gamesOf(parsed, names, tab)
     if (!games.length) {
-      throw new Error(parsed.length
-        ? `None of the ${number(parsed.length)} games is a standard game played by ${names[0]}.`
-        : 'No games found. Try other time controls.')
+      throw new Error(
+        parsed.length
+          ? `None of the ${number(parsed.length)} games is a standard game played by ${names[0]}.`
+          : 'No games found. Try other time controls.'
+      )
     }
     const keep = $('keep').checked && state.session
-    const session = { games: mergeGames(keep ? state.session.games : [], games), settings: readSettings(), imported: new Date().toISOString() }
+    const session = {
+      games: mergeGames(keep ? state.session.games : [], games),
+      settings: readSettings(),
+      imported: new Date().toISOString()
+    }
     $('import').close()
     start(session)
   } catch (error) {
@@ -938,7 +1083,8 @@ function readSettings() {
 function setBusy(busy) {
   $('import-submit').disabled = busy
   $('import-cancel').textContent = busy ? 'Stop' : 'Cancel'
-  for (const element of $('import-form').querySelectorAll('input, select, textarea, [data-tab], #apply')) element.disabled = busy
+  for (const element of $('import-form').querySelectorAll('input, select, textarea, [data-tab], #apply'))
+    element.disabled = busy
 }
 
 // actions: buttons under the message, as [{ label, run }].

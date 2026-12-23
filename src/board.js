@@ -8,9 +8,28 @@ const BLACK = 8
 
 const letters = '.PNBRQK..pnbrqk'
 const pieces = { N: KNIGHT, B: BISHOP, R: ROOK, Q: QUEEN, K: KING }
-const knightSteps = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]
-const rookSteps = [[1, 0], [0, 1], [-1, 0], [0, -1]]
-const bishopSteps = [[1, 1], [-1, 1], [-1, -1], [1, -1]]
+const knightSteps = [
+  [1, 2],
+  [2, 1],
+  [2, -1],
+  [1, -2],
+  [-1, -2],
+  [-2, -1],
+  [-2, 1],
+  [-1, 2]
+]
+const rookSteps = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1]
+]
+const bishopSteps = [
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+  [1, -1]
+]
 const kingSteps = [...rookSteps, ...bishopSteps]
 const steps = { [KNIGHT]: knightSteps, [BISHOP]: bishopSteps, [ROOK]: rookSteps, [QUEEN]: kingSteps, [KING]: kingSteps }
 const sanPattern = /^([NBRQK])?([a-h])?([1-8])?x?([a-h])([1-8])(?:=?([NBRQ]))?$/
@@ -83,7 +102,7 @@ export class Positions {
     if (san === 'O-O' || san === 'O-O-O') {
       const r = color ? 56 : 0
       const long = san === 'O-O-O'
-      if (!(this.castling[g] & (long ? 2 : 1) << (color ? 2 : 0))) return false
+      if (!(this.castling[g] & ((long ? 2 : 1) << (color ? 2 : 0)))) return false
       if (b[o + r + 4] !== (KING | color) || b[o + r + (long ? 0 : 7)] !== (ROOK | color)) return false
       b[o + r + 4] = 0
       b[o + r + (long ? 0 : 7)] = 0
@@ -124,7 +143,8 @@ export class Positions {
         while (f >= 0 && f < 8 && r >= 0 && r < 8) {
           const square = f + 8 * r
           const found = b[o + square]
-          if (found === piece && (fromFile < 0 || f === fromFile) && (fromRank < 0 || r === fromRank)) candidates.push(square)
+          if (found === piece && (fromFile < 0 || f === fromFile) && (fromRank < 0 || r === fromRank))
+            candidates.push(square)
           if (found || !slide) break
           f += df
           r += dr
@@ -199,7 +219,10 @@ export class Positions {
     if (at(file - 1, pawnRank) === (PAWN | by) || at(file + 1, pawnRank) === (PAWN | by)) return true
     for (const [df, dr] of knightSteps) if (at(file + df, rank + dr) === (KNIGHT | by)) return true
     for (const [df, dr] of kingSteps) if (at(file + df, rank + dr) === (KING | by)) return true
-    for (const [list, slider] of [[rookSteps, ROOK], [bishopSteps, BISHOP]]) {
+    for (const [list, slider] of [
+      [rookSteps, ROOK],
+      [bishopSteps, BISHOP]
+    ]) {
       for (const [df, dr] of list) {
         let f = file + df
         let r = rank + dr

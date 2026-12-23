@@ -90,11 +90,13 @@ export function createBoard(element, { onMove }) {
         if (column === 0) inner += `<span class="coord rank">${rank + 1}</span>`
         if (row === 7) inner += `<span class="coord file">${files[file]}</span>`
         if (piece) inner += `<img src="pieces/${piece.color}${piece.type.toUpperCase()}.svg" alt="" draggable="false">`
-        if (moves.has(square)) inner += `<span class="${piece || moves.get(square).flags.includes('e') ? 'hint-ring' : 'hint-dot'}"></span>`
+        if (moves.has(square))
+          inner += `<span class="${piece || moves.get(square).flags.includes('e') ? 'hint-ring' : 'hint-dot'}"></span>`
         html.push(`<div class="${classes.join(' ')}" data-square="${square}">${inner}</div>`)
       }
     }
-    if (arrows.length) html.push(`<svg class="arrows" viewBox="0 0 8 8" aria-hidden="true">${arrows.map(drawArrow).join('')}</svg>`)
+    if (arrows.length)
+      html.push(`<svg class="arrows" viewBox="0 0 8 8" aria-hidden="true">${arrows.map(drawArrow).join('')}</svg>`)
     element.innerHTML = html.join('')
   }
 

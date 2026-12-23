@@ -1,7 +1,22 @@
 import { Chess } from 'chess.js'
 import { createGraph } from './graph.js'
 import { createBoard } from './board.js'
-import { $, number, percent, keyOf, escape, link, label, lineText, moveRows, setupTheme, setupDialog, placeTooltip, setupSearch, onKeys } from './ui.js'
+import {
+  $,
+  number,
+  percent,
+  keyOf,
+  escape,
+  link,
+  label,
+  lineText,
+  moveRows,
+  setupTheme,
+  setupDialog,
+  placeTooltip,
+  setupSearch,
+  onKeys
+} from './ui.js'
 
 const families = {
   A: 'Flank openings',
@@ -17,7 +32,12 @@ if (params.get('legend') === 'off') document.body.classList.add('no-legend')
 
 const data = await (await fetch('data/graph.json')).json()
 const nodes = data.nodes
-const edges = data.links.map(([source, target, games, san]) => ({ source: nodes[source], target: nodes[target], games, san }))
+const edges = data.links.map(([source, target, games, san]) => ({
+  source: nodes[source],
+  target: nodes[target],
+  games,
+  san
+}))
 const byKey = new Map()
 for (const node of nodes) {
   node.parent = node.parent >= 0 ? nodes[node.parent] : null
@@ -40,12 +60,19 @@ const chess = new Chess()
 const state = { moves: [], node: nodes[0], path: [nodes[0]] }
 const board = createBoard($('board'), { onMove: move => play(move) })
 setupTheme($('theme'), params)
-const graph = createGraph($('graph'), { nodes, edges }, { onPick: node => goTo(node.line), onHover: tooltip, still: params.has('still') })
+const graph = createGraph(
+  $('graph'),
+  { nodes, edges },
+  { onPick: node => goTo(node.line), onHover: tooltip, still: params.has('still') }
+)
 
 $('summary').textContent = `${number(data.meta.positions)} positions · ${number(data.meta.games)} games`
 renderAbout()
 $('legend').innerHTML = Object.entries(families)
-  .map(([letter, name]) => `<li><span class="dot" style="background: var(--eco-${letter.toLowerCase()})"></span><b>${letter}</b>${name}</li>`)
+  .map(
+    ([letter, name]) =>
+      `<li><span class="dot" style="background: var(--eco-${letter.toLowerCase()})"></span><b>${letter}</b>${name}</li>`
+  )
   .join('')
 
 setupDialog($('about'), $('about-open'), $('about-close'))
@@ -77,7 +104,10 @@ for (const id of ['next', 'previous']) {
 
 onKeys({ ArrowLeft: back, ArrowRight: forward, Home: () => goTo([]), f: () => board.flip() })
 
-setupSearch($('search'), $('results'), { candidates: () => nodes.filter(node => node.named), choose: node => goTo(node.line) })
+setupSearch($('search'), $('results'), {
+  candidates: () => nodes.filter(node => node.named),
+  choose: node => goTo(node.line)
+})
 addEventListener('hashchange', fromHash)
 fromHash()
 const zoom = Number(params.get('zoom'))
@@ -142,7 +172,7 @@ function update(moves) {
 
 function render() {
   const node = state.node
-  const [eco, name] = node?.opening ? [node.eco, node.opening] : state.opening ?? ['', '']
+  const [eco, name] = node?.opening ? [node.eco, node.opening] : (state.opening ?? ['', ''])
   $('title').textContent = name || 'Starting position'
   $('title').title = name
   $('eco').hidden = !eco
@@ -151,7 +181,9 @@ function render() {
   $('status').textContent = node ? '' : 'Not in the graph'
   $('back').disabled = !state.moves.length
   $('forward').disabled = !node?.out.length
-  $('line').innerHTML = moveRows(state.moves, state.moves.length - 1) || '<li class="empty">Make a move on the board or click a position in the graph.</li>'
+  $('line').innerHTML =
+    moveRows(state.moves, state.moves.length - 1) ||
+    '<li class="empty">Make a move on the board or click a position in the graph.</li>'
   renderResults(node)
   renderNext(node)
   renderPrevious(node)
@@ -181,11 +213,15 @@ function renderNext(node) {
   const list = node?.out ?? []
   $('next-caption').textContent = list.length ? `${list.length} in the graph` : ''
   $('next').innerHTML = list.length
-    ? list.map((edge, i) => `<li data-index="${i}" title="${escape(edge.target.opening)}">
+    ? list
+        .map(
+          (edge, i) => `<li data-index="${i}" title="${escape(edge.target.opening)}">
         <span class="move">${escape(label(state.moves.length + 1, edge.san))}</span>
         <span class="share">${bar(edge.target)}</span>
         <span class="count">${number(edge.games)} · ${percent(edge.games, node.games)}</span>
-      </li>`).join('')
+      </li>`
+        )
+        .join('')
     : `<li class="empty">${node ? 'No position after this one is in the graph.' : 'Go back to a position in the graph to see its moves.'}</li>`
 }
 
@@ -193,11 +229,15 @@ function renderPrevious(node) {
   const list = node?.in ?? []
   $('previous-caption').textContent = list.length > 1 ? `${list.length} move orders` : ''
   $('previous').innerHTML = list.length
-    ? list.map((edge, i) => `<li data-index="${i}" title="${escape(edge.source.line.join(' '))}">
+    ? list
+        .map(
+          (edge, i) => `<li data-index="${i}" title="${escape(edge.source.line.join(' '))}">
         <span class="move">${escape(label(edge.source.depth + 1, edge.san))}</span>
         <span class="from">after ${escape(edge.source.depth ? lineText(edge.source.line) : 'the start')}</span>
         <span class="count">${number(edge.games)}</span>
-      </li>`).join('')
+      </li>`
+        )
+        .join('')
     : `<li class="empty">${node?.depth === 0 ? 'This is the starting position.' : 'No earlier position in the graph leads here.'}</li>`
 }
 
@@ -216,7 +256,11 @@ function tooltip(node, event) {
 
 function renderAbout() {
   const { meta } = data
-  const source = meta.source ? (meta.sourceUrl ? link(meta.sourceUrl, meta.source) : escape(meta.source)) : 'your own PGN files'
+  const source = meta.source
+    ? meta.sourceUrl
+      ? link(meta.sourceUrl, meta.source)
+      : escape(meta.source)
+    : 'your own PGN files'
   $('about-body').innerHTML = `
     <p>Every position from the first ${Math.ceil(meta.plies / 2)} moves of ${number(meta.games)} chess games, as one graph. Different move orders that reach the same position meet in one node. Node size is the number of games and color is the opening family.</p>
     <p>Click a position to see its board, results and next moves, or play moves on the board yourself.</p>

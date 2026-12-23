@@ -2,19 +2,28 @@
   "name": "chess-visualization",
   "version": "1.0.0",
   "description": "See chess openings as a graph of positions, from master games or your own",
+  "license": "MIT",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "view": "node src/server.js",
-    "export": "node src/export.js"
+    "export": "node src/export.js",
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "knip": "knip"
   },
-  "engines": {
-    "node": ">=18"
-  },
-  "license": "MIT",
   "dependencies": {
     "chess.js": "^1.4.0",
     "d3-force": "^3.0.1"
+  },
+  "devDependencies": {
+    "knip": "^5.88.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

@@ -17,7 +17,10 @@ const { values } = parseArgs({
     port: { type: 'string', default: '4174' },
     host: { type: 'string', default: '127.0.0.1' },
     engine: { type: 'string', default: join(os.homedir(), '.local/opt/stockfish-rust/bin/stockfish') },
-    'engine-workers': { type: 'string', default: String(Math.max(1, Math.min(4, (os.availableParallelism?.() ?? os.cpus().length) - 1))) },
+    'engine-workers': {
+      type: 'string',
+      default: String(Math.max(1, Math.min(4, (os.availableParallelism?.() ?? os.cpus().length) - 1)))
+    },
     ...sourceOptions
   }
 })
@@ -58,10 +61,13 @@ createServer({ requestTimeout: 15_000 }, async (request, response) => {
     }
     const name = path.slice(8)
     const page = path === '/' ? '/index.html' : path === '/games' ? '/games.html' : path
-    const file = path.startsWith('/vendor/') ? vendorFile(name) ?? licenses.get(name) : viewerFile(page)
+    const file = path.startsWith('/vendor/') ? (vendorFile(name) ?? licenses.get(name)) : viewerFile(page)
     if (!file) return notFound(response)
     const data = await readFile(file)
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
+    response.writeHead(200, {
+      'content-type': types[extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'no-cache'
+    })
     response.end(data)
   } catch {
     if (response.headersSent || response.destroyed) return response.destroy()

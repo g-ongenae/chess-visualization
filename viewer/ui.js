@@ -4,7 +4,8 @@ export const $ = id => document.getElementById(id)
 export const number = n => n.toLocaleString('en-US')
 export const percent = (n, total) => `${total ? Math.round((n / total) * 100) : 0}%`
 export const keyOf = fen => fen.split(' ', 4).join(' ')
-export const escape = text => String(text).replace(/[&<>"]/g, c => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`)
+export const escape = text =>
+  String(text).replace(/[&<>"]/g, c => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`)
 export const link = (url, text) => `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>`
 
 export function label(depth, san) {
@@ -29,7 +30,8 @@ export function moveRows(moves, current, classes = []) {
 const themes = ['system', 'light', 'dark']
 const themeIcons = {
   system: '<rect x="2" y="2.5" width="12" height="8.5" rx="1.5"/><path d="M5.5 13.5h5M8 11v2.5"/>',
-  light: '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/>',
+  light:
+    '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/>',
   dark: '<path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/>'
 }
 
@@ -83,21 +85,30 @@ export function setupDialog(dialog, open, close) {
 export function placeTooltip(tip, event) {
   tip.hidden = false
   const x = Math.min(event.clientX + 14, innerWidth - tip.offsetWidth - 8)
-  const y = event.clientY + 16 + tip.offsetHeight > innerHeight ? event.clientY - tip.offsetHeight - 12 : event.clientY + 16
+  const y =
+    event.clientY + 16 + tip.offsetHeight > innerHeight ? event.clientY - tip.offsetHeight - 12 : event.clientY + 16
   tip.style.left = `${x}px`
   tip.style.top = `${y}px`
 }
 
-export function setupSearch(input, results, { candidates, choose: onChoose, empty = 'No opening with that name in the graph' }) {
+export function setupSearch(
+  input,
+  results,
+  { candidates, choose: onChoose, empty = 'No opening with that name in the graph' }
+) {
   let matches = []
   let active = 0
 
   const show = () => {
     results.innerHTML = matches.length
-      ? matches.map((node, i) => `<li data-index="${i}" class="${i === active ? 'active' : ''}">
+      ? matches
+          .map(
+            (node, i) => `<li data-index="${i}" class="${i === active ? 'active' : ''}">
           <span class="name">${escape(node.opening)}</span><span class="pill">${escape(node.eco)}</span>
           <span class="meta">${escape(lineText(node.line))} · ${number(node.games)} ${node.games === 1 ? 'game' : 'games'}</span>
-        </li>`).join('')
+        </li>`
+          )
+          .join('')
       : `<li class="none">${escape(empty)}</li>`
     results.hidden = false
   }
@@ -115,7 +126,9 @@ export function setupSearch(input, results, { candidates, choose: onChoose, empt
       results.hidden = true
       return
     }
-    matches = candidates().filter(node => node.opening.toLowerCase().includes(query) || node.eco.toLowerCase() === query).slice(0, 10)
+    matches = candidates()
+      .filter(node => node.opening.toLowerCase().includes(query) || node.eco.toLowerCase() === query)
+      .slice(0, 10)
     active = 0
     show()
   })
@@ -140,12 +153,17 @@ export function setupSearch(input, results, { candidates, choose: onChoose, empt
     if (row) choose(matches[row.dataset.index])
   })
 
-  input.addEventListener('blur', () => setTimeout(() => { results.hidden = true }, 100))
+  input.addEventListener('blur', () =>
+    setTimeout(() => {
+      results.hidden = true
+    }, 100)
+  )
 }
 
 export function onKeys(handlers) {
   addEventListener('keydown', event => {
-    if (event.target.closest('input, textarea, select, dialog') || event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.target.closest('input, textarea, select, dialog') || event.ctrlKey || event.metaKey || event.altKey)
+      return
     const handler = handlers[event.key]
     if (!handler) return
     handler()

@@ -43,7 +43,15 @@ export function buildRepertoire(games, { color = null, plies, openings }) {
       }
       let edge = node.out.find(item => item.target === next)
       if (!edge) {
-        edge = { index: edges.length, source: node, target: next, san: move.san, uci: move.from + move.to + (move.promotion ?? ''), games: 0, mine: 0 }
+        edge = {
+          index: edges.length,
+          source: node,
+          target: next,
+          san: move.san,
+          uci: move.from + move.to + (move.promotion ?? ''),
+          games: 0,
+          mine: 0
+        }
         edges.push(edge)
         node.out.push(edge)
         next.in.push(edge)
@@ -96,7 +104,20 @@ export function buildRepertoire(games, { color = null, plies, openings }) {
 }
 
 function createNode(fen, index) {
-  return { index, key: keyOf(fen), fen, turn: fen.split(' ')[1], games: 0, yours: 0, win: 0, draw: 0, loss: 0, list: [], out: [], in: [] }
+  return {
+    index,
+    key: keyOf(fen),
+    fen,
+    turn: fen.split(' ')[1],
+    games: 0,
+    yours: 0,
+    win: 0,
+    draw: 0,
+    loss: 0,
+    list: [],
+    out: [],
+    in: []
+  }
 }
 
 function count(node, game) {

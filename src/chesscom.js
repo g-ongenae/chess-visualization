@@ -4,7 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
 export const chessComPlayer = 'gongenae'
-export const archiveDirectory = resolve('input', 'chesscom', chessComPlayer)
+const archiveDirectory = resolve('input', 'chesscom', chessComPlayer)
 const base = `https://api.chess.com/pub/player/${chessComPlayer}/games`
 const monthPattern = /^(\d{4})\/(0[1-9]|1[0-2])$/
 
@@ -13,7 +13,10 @@ export async function savedMonths() {
     if (error.code === 'ENOENT') return []
     throw error
   })
-  return files.filter(file => /^\d{4}-(0[1-9]|1[0-2])\.json$/.test(file)).sort().reverse()
+  return files
+    .filter(file => /^\d{4}-(0[1-9]|1[0-2])\.json$/.test(file))
+    .sort()
+    .reverse()
 }
 
 export async function readMonth(file) {
@@ -43,11 +46,17 @@ async function sync() {
   await mkdir(archiveDirectory, { recursive: true })
   const { data } = await request(`${base}/archives`)
   if (!Array.isArray(data.archives)) throw new Error('Chess.com returned an invalid archive list')
-  const months = [...new Set(data.archives.map(url => {
-    const month = typeof url === 'string' && url.startsWith(`${base}/`) && url.slice(base.length + 1)
-    if (!month || !monthPattern.test(month)) throw new Error(`Unexpected Chess.com archive URL: ${url}`)
-    return month
-  }))].sort().reverse()
+  const months = [
+    ...new Set(
+      data.archives.map(url => {
+        const month = typeof url === 'string' && url.startsWith(`${base}/`) && url.slice(base.length + 1)
+        if (!month || !monthPattern.test(month)) throw new Error(`Unexpected Chess.com archive URL: ${url}`)
+        return month
+      })
+    )
+  ]
+    .sort()
+    .reverse()
   const saved = new Set(await savedMonths())
   const recent = new Date()
   const thisMonth = recent.toISOString().slice(0, 7)
@@ -66,7 +75,10 @@ async function sync() {
     const games = response ? response.data.games : cached.games
     if (!Array.isArray(games)) throw new Error(`Chess.com returned invalid games for ${month}`)
     const path = join(archiveDirectory, file)
-    await writeFile(`${path}.part`, JSON.stringify({ etag: response ? response.etag : cached.etag, checked: thisMonth, games }))
+    await writeFile(
+      `${path}.part`,
+      JSON.stringify({ etag: response ? response.etag : cached.etag, checked: thisMonth, games })
+    )
     await rename(`${path}.part`, path)
     console.log(`${month}: ${games.length} games`)
   }
