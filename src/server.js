@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import os from 'node:os'
 import { extname, join, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { chessComPlayer, savedMonths, readMonth } from './chesscom.js'
 import { gzipSync } from 'node:zlib'
 import { loadGraph, sourceOptions } from './graph.js'
 import { viewer, vendor, vendorFile, vendorLicense, vendorLicenseName } from './site.js'
@@ -45,7 +48,9 @@ const licenses = new Map(Object.keys(vendor).map(name => [vendorLicenseName(name
 
 createServer({ requestTimeout: 15_000 }, async (request, response) => {
   try {
-    const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+    const url = new URL(request.url, 'http://localhost')
+    const path = decodeURIComponent(url.pathname)
+    if (path === '/api/chesscom/games.pgn') return await chessComGames(request, response, url)
     if (path === '/api/analysis') return await analyze(request, response)
     if (path === '/data/graph.json' || path === '/data/openings.json') {
       response.writeHead(200, { 'content-type': types['.json'], 'content-encoding': 'gzip' })
@@ -59,12 +64,38 @@ createServer({ requestTimeout: 15_000 }, async (request, response) => {
     response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
     response.end(data)
   } catch {
+    if (response.headersSent || response.destroyed) return response.destroy()
     notFound(response)
   }
 }).listen(Number(values.port), values.host, () => {
   console.log(`${graph.nodes.length.toLocaleString('en-US')} positions from ${resolve(values.output)}`)
   console.log(`Open http://${values.host}:${values.port}`)
 })
+
+async function chessComGames(request, response, url) {
+  if (request.method !== 'GET') {
+    response.setHeader('Allow', 'GET')
+    return json(response, 405, { error: 'Use GET.' })
+  }
+  const months = await savedMonths()
+  if (!months.length) return json(response, 404, { error: 'The Chess.com archive is empty.' })
+  const headers = { 'content-type': 'application/x-chess-pgn; charset=utf-8', 'cache-control': 'no-store' }
+  if (url.searchParams.has('download')) headers['content-disposition'] = `attachment; filename="${chessComPlayer}.pgn"`
+  response.writeHead(200, headers)
+  await pipeline(Readable.from(archivedPgns(months)), response)
+}
+
+async function* archivedPgns(months) {
+  const seen = new Set()
+  for (const month of months) {
+    const { games } = await readMonth(month)
+    for (const game of games) {
+      if (!game.pgn?.trim() || (game.url && seen.has(game.url))) continue
+      if (game.url) seen.add(game.url)
+      yield game.pgn.trimEnd() + '\n\n'
+    }
+  }
+}
 
 async function analyze(request, response) {
   const controller = new AbortController()

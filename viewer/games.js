@@ -3,7 +3,7 @@ import { createGraph } from './graph.js'
 import { createBoard } from './board.js'
 import { $, number, percent, keyOf, escape, link, label, lineText, moveRows, setupTheme, setupDialog, placeTooltip, setupSearch, onKeys } from './ui.js'
 import { parsePgn, players, gamesOf, mergeGames } from './pgn.js'
-import { speeds, fetchLichess, fetchChessCom } from './sources.js'
+import { speeds, fetchLichess } from './sources.js'
 import { analyzePosition, serverWorkers, judge, qualities, severity, formatScore } from './engine.js'
 import { buildRepertoire } from './repertoire.js'
 import * as store from './store.js'
@@ -41,7 +41,7 @@ const board = createBoard($('board'), { onMove: move => play(move) })
 const preview = { board: createBoard($('preview-board'), { onMove: () => {} }), edge: null }
 const state = { session: null, trees: null, side: 'white', tree: null, graph: null, moves: [], node: null, path: [], opening: null, lineEdges: [], allMistakes: false, mistakes: [], shown: new Set(Object.keys(plural)), hideOnce: false }
 const analysis = { controller: null, queue: [], running: 0, total: 0, done: 0, generation: 0, depth: defaults.depth, failed: null, unsaved: new Map(), saveTimer: 0, threads: 1, paused: false }
-const importer = { tab: 'lichess', controller: null, files: [] }
+const importer = { tab: 'chesscom', controller: null, files: [] }
 let liveTimer = 0
 
 renderAbout()
@@ -115,7 +115,7 @@ addEventListener('hashchange', () => {
   else if (moves.join() !== state.moves.join()) goTo(moves)
 })
 
-// The imported games live in this page only, so every visit starts with the import dialog.
+// Start with the archive and import options.
 showEmpty('start')
 openImport()
 
@@ -816,7 +816,7 @@ function setupImport() {
     $('import').close()
     start(session, { side: state.side, moves: state.moves })
   })
-  setTab('lichess')
+  setTab('chesscom')
 }
 
 function openImport() {
@@ -837,15 +837,13 @@ function prepareImport() {
 function setTab(tab) {
   importer.tab = tab
   for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-selected', String(button.dataset.tab === tab))
-  document.querySelector('[data-panel="online"]').hidden = tab === 'file'
+  document.querySelector('[data-panel="online"]').hidden = tab !== 'lichess'
   document.querySelector('[data-panel="file"]').hidden = tab !== 'file'
-  if (tab !== 'file') {
+  document.querySelector('[data-panel="chesscom"]').hidden = tab !== 'chesscom'
+  if (tab === 'lichess') {
     $('speeds').innerHTML = Object.entries(speeds[tab])
       .map(([value, name]) => `<label class="chip"><input type="checkbox" value="${value}" checked><span>${name}</span></label>`)
       .join('')
-    $('online-note').textContent = tab === 'lichess'
-      ? 'Reads your latest games from the Lichess API, about 20 games a second.'
-      : 'Chess.com keeps games per month. This reads the months newest first until it has enough games.'
     const last = state.session?.games.find(game => game.source === tab)?.player
     if (last && (!$('username').value || $('username').dataset.auto === 'true')) {
       $('username').value = last
@@ -875,8 +873,7 @@ function detectPlayer() {
     : 'One file or many. Each game needs its White and Black tags.'
 }
 
-// partial, when given, holds games Chess.com sent before it stopped answering: { text, count, names }.
-async function runImport(partial = null) {
+async function runImport() {
   if (importer.controller) return
   const controller = new AbortController()
   importer.controller = controller
@@ -885,9 +882,12 @@ async function runImport(partial = null) {
   try {
     let text
     const tab = importer.tab
-    if (partial) {
-      text = partial.text
-      names = partial.names
+    if (tab === 'chesscom') {
+      names = ['gongenae']
+      message('Loading the saved Chess.com games…')
+      const response = await fetch('/api/chesscom/games.pgn', { signal: controller.signal })
+      if (!response.ok) throw new Error('The saved Chess.com archive is unavailable. Try again after the server syncs.')
+      text = await response.text()
     } else if (tab === 'file') {
       text = [...importer.files.map(file => file.text), $('paste').value].join('\n\n')
       names = [$('player').value]
@@ -900,7 +900,7 @@ async function runImport(partial = null) {
       if (!chosen.length) throw new Error('Choose at least one time control.')
       const options = { max: Number($('max').value), speeds: chosen, signal: controller.signal, onProgress: message }
       names = [username]
-      text = tab === 'lichess' ? await fetchLichess(username, options) : await fetchChessCom(username, options)
+      text = await fetchLichess(username, options)
     }
     message('Reading the games…')
     const parsed = parsePgn(text)
@@ -917,7 +917,6 @@ async function runImport(partial = null) {
   } catch (error) {
     if (error.name === 'AbortError') return message('Stopped.')
     const actions = []
-    if (error.partial) actions.push({ label: error.partial.count === 1 ? 'Import the game read so far' : `Import the ${number(error.partial.count)} games read so far`, run: () => runImport({ ...error.partial, names }) })
     if (error.file) actions.push({ label: 'Import a PGN file instead', run: showFileHelp })
     message(error.message, true, actions)
   } finally {
@@ -964,7 +963,7 @@ function renderAbout() {
   $('about-body').innerHTML = `
     <p>Your own games as one graph. Every position from the first moves of your games is a node and every move is an edge. Move orders that reach the same position meet in one node. Node size is the number of games. Your moves sums up how your own moves in these first moves were judged. Both shows all your games together. White and Black show only the games where you had that color.</p>
     <p>Stockfish checks every position and judges each of your moves by how much it lowers your chance to win, the way Lichess does. Only your own moves are judged: your opponents’ moves stay gray. Best is Stockfish’s own first choice. Good loses less than 5% chance to win, an inaccuracy 5 to 10%, a mistake 10 to 15% and a blunder more than 15%.</p>
-    <p>Your games come straight from Lichess or Chess.com or a PGN file. The browser builds the graph and sends individual positions and the search depth to the server for analysis. The controls at the top right pause new requests or change how many positions the page submits at once. Evaluations are cached in your browser. Reloading clears the imported games.</p>
+    <p>Load the saved Chess.com archive, fetch games from Lichess, or import a PGN file. The browser builds the graph and sends individual positions and the search depth to the server for analysis. The controls at the top right pause new requests or change how many positions the page submits at once. Evaluations are cached in your browser. The Chess.com archive is saved on the server.</p>
     <h3>Credits</h3>
     <ul>
       <li>${link('https://github.com/g-ongenae/Stockfish/tree/master/rust', 'Stockfish Rust port')}<span>GPL 3.0 or later</span></li>
